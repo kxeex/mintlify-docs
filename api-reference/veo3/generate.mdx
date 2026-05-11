@@ -1,0 +1,279 @@
+---
+title: "Generate a Veo3 video with Runblob API"
+sidebarTitle: "Generate Video"
+description: "POST /v1/veo/generate creates a video generation task using Google Veo3. Accepts a text prompt, model choice, aspect ratio, and optional image inputs."
+---
+
+Send a `POST` request to `/v1/veo/generate` to create a new Veo3 video generation task. The endpoint returns a `generation_id` immediately — generation runs asynchronously, so you poll the status endpoint or use a webhook to retrieve the finished video URL.
+
+## Request
+
+**Endpoint:** `POST https://platform.runblob.io/v1/veo/generate`
+
+### Parameters
+
+<ParamField body="prompt" type="string" required>
+  Text description of the video to generate. Must be between 10 and 4000 characters. Write your prompt in English — non-English prompts are rejected by Google Veo3.
+</ParamField>
+
+<ParamField body="model" type="string" default="veo-3-fast">
+  Model version to use. Accepted values: `"veo-3-fast"` or `"veo-3-quality"`. Note that Frame-to-Frame and Reference Images modes only support `"veo-3-fast"`.
+</ParamField>
+
+<ParamField body="aspect_ratio" type="string" default="16:9">
+  Output video aspect ratio. Accepted values: `"16:9"` (landscape) or `"9:16"` (portrait).
+</ParamField>
+
+<ParamField body="seed" type="number">
+  Integer seed for reproducibility (0–1,000,000,000). Using the same seed and prompt will produce the same result.
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  HTTPS URL that receives a POST notification when the generation completes, fails, or times out. See [Webhooks](/api-reference/veo3/webhooks) for payload details.
+</ParamField>
+
+<ParamField body="watermark_text" type="string">
+  Custom text watermark overlaid on the output video. Must be between 3 and 14 characters.
+</ParamField>
+
+<ParamField body="bytes_image" type="string">
+  Base64-encoded image to animate (Image-to-Video mode). Accepted formats: JPEG, PNG, WEBP. Maximum file size: 20 MB.
+</ParamField>
+
+<ParamField body="start_frame" type="string">
+  Base64-encoded image for the starting frame (Frame-to-Frame mode). Must be used together with `end_frame`. Only supported with `veo-3-fast`.
+</ParamField>
+
+<ParamField body="end_frame" type="string">
+  Base64-encoded image for the ending frame (Frame-to-Frame mode). Must be used together with `start_frame`. Only supported with `veo-3-fast`.
+</ParamField>
+
+<ParamField body="reference_images" type="string[]">
+  Array of 1–3 base64-encoded reference images to guide the generation (Reference Images mode). Each image must be JPEG, PNG, or WEBP and no larger than 20 MB. Only supported with `veo-3-fast`.
+</ParamField>
+
+## Request examples
+
+Choose the tab that matches your generation mode, then select your preferred language.
+
+<Tabs>
+  <Tab title="Text-to-Video">
+    <CodeGroup>
+
+```bash cURL
+curl -X POST https://platform.runblob.io/v1/veo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A cat playing with a ball in a sunny room",
+    "model": "veo-3-fast",
+    "seed": 1234
+  }'
+```
+
+```python Python
+import requests, os
+
+response = requests.post(
+    'https://platform.runblob.io/v1/veo/generate',
+    headers={
+        'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'prompt': 'A cat playing with a ball in a sunny room',
+        'model': 'veo-3-fast',
+        'seed': 1234
+    }
+)
+print(response.json())
+```
+
+    </CodeGroup>
+  </Tab>
+  <Tab title="Image-to-Video">
+    <CodeGroup>
+
+```bash cURL
+curl -X POST https://platform.runblob.io/v1/veo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "The cat stretches and walks toward the camera",
+    "model": "veo-3-fast",
+    "bytes_image": "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+  }'
+```
+
+```python Python
+import requests, os, base64
+
+with open('cat.jpg', 'rb') as f:
+    image_b64 = base64.b64encode(f.read()).decode()
+
+response = requests.post(
+    'https://platform.runblob.io/v1/veo/generate',
+    headers={
+        'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'prompt': 'The cat stretches and walks toward the camera',
+        'model': 'veo-3-fast',
+        'bytes_image': f'data:image/jpeg;base64,{image_b64}'
+    }
+)
+print(response.json())
+```
+
+    </CodeGroup>
+  </Tab>
+  <Tab title="Frame-to-Frame">
+    <CodeGroup>
+
+```bash cURL
+curl -X POST https://platform.runblob.io/v1/veo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Smooth transformation between two states",
+    "model": "veo-3-fast",
+    "start_frame": "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+    "end_frame": "data:image/jpeg;base64,iVBORw0KGgoAAAANS...",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+```python Python
+import requests, os, base64
+
+def load_b64(path):
+    with open(path, 'rb') as f:
+        return 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
+
+response = requests.post(
+    'https://platform.runblob.io/v1/veo/generate',
+    headers={
+        'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'prompt': 'Smooth transformation between two states',
+        'model': 'veo-3-fast',
+        'start_frame': load_b64('start.jpg'),
+        'end_frame': load_b64('end.jpg'),
+        'aspect_ratio': '16:9'
+    }
+)
+print(response.json())
+```
+
+    </CodeGroup>
+  </Tab>
+  <Tab title="Reference Images">
+    <CodeGroup>
+
+```bash cURL
+curl -X POST https://platform.runblob.io/v1/veo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Characters celebrating a birthday",
+    "model": "veo-3-fast",
+    "reference_images": [
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+      "data:image/jpeg;base64,iVBORw0KGgoAAAANS..."
+    ]
+  }'
+```
+
+```python Python
+import requests, os, base64
+
+def load_b64(path):
+    with open(path, 'rb') as f:
+        return 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
+
+response = requests.post(
+    'https://platform.runblob.io/v1/veo/generate',
+    headers={
+        'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'prompt': 'Characters celebrating a birthday',
+        'model': 'veo-3-fast',
+        'reference_images': [
+            load_b64('ref1.jpg'),
+            load_b64('ref2.jpg')
+        ]
+    }
+)
+print(response.json())
+```
+
+    </CodeGroup>
+  </Tab>
+</Tabs>
+
+## Response
+
+The API responds immediately with a `pending` task. Use the `generation_id` to poll for the result.
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "pending",
+  "seed": 319790131
+}
+```
+
+<ResponseField name="generation_id" type="string">
+  UUID of the generation task. Pass this to `GET /v1/veo/generations/{generation_id}` to check status.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial task status. Always `"pending"` on creation.
+</ResponseField>
+
+<ResponseField name="seed" type="number">
+  The seed used for generation. If you did not supply a seed, this is the randomly assigned value — save it if you want to reproduce the result later.
+</ResponseField>
+
+<Note>
+  Video generation typically takes 1–10 minutes. Use the `generation_id` to [check status](/api-reference/veo3/status) or set up [webhooks](/api-reference/veo3/webhooks) for push notifications.
+</Note>
+
+## Generation modes
+
+The API supports four generation modes. You must use exactly one mode per request.
+
+### 1. Text-to-Video
+
+Generate video from a text prompt alone — no images required. Both `veo-3-fast` and `veo-3-quality` support this mode.
+
+### 2. Image-to-Video
+
+Animate a single image using the `bytes_image` parameter alongside your prompt.
+
+- **Formats:** JPEG, PNG, WEBP
+- **Max size:** 20 MB
+- **Models:** `veo-3-fast`, `veo-3-quality`
+
+### 3. Frame-to-Frame
+
+Generate a smooth transition between two images by providing both `start_frame` and `end_frame`.
+
+- Both frames are required — supplying only one returns an error.
+- **Models:** `veo-3-fast` only
+
+### 4. Reference Images
+
+Guide the generation using 1–3 reference images via the `reference_images` array.
+
+- 1–3 images supported (JPEG, PNG, WEBP, max 20 MB each)
+- **Models:** `veo-3-fast` only
+
+<Warning>
+  Only one mode per request. You cannot combine `bytes_image`, `start_frame`/`end_frame`, and `reference_images` in the same request.
+</Warning>

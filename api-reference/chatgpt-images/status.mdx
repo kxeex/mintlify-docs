@@ -1,0 +1,109 @@
+---
+title: "GET /v1/chatgpt-images/generations/{id} — Check Status"
+sidebarTitle: "Check Status"
+description: "Poll the current status of a ChatGPT Image 1.5 generation task. Returns status values, the result image URL when completed, and error codes on failure."
+---
+
+After you create a generation task with `POST /v1/chatgpt-images/generate`, use this endpoint to check whether it is still pending, actively being processed, completed, or failed. Poll this endpoint periodically until the status changes to `"completed"` or `"failed"`, or use [webhooks](/api-reference/chatgpt-images/webhooks) to receive a push notification instead.
+
+**Base URL:** `https://platform.runblob.io`
+
+## Request
+
+`GET /v1/chatgpt-images/generations/{task_uuid}`
+
+### Path parameter
+
+<ParamField path="task_uuid" type="string" required>
+  The task UUID returned from the `POST /v1/chatgpt-images/generate` endpoint.
+</ParamField>
+
+### Request example
+
+```bash cURL
+curl -X GET https://platform.runblob.io/v1/chatgpt-images/generations/dc62d83d-1953-4bca-8554-222679a7a4a9 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+## Response
+
+### Response fields
+
+<ResponseField name="task_uuid" type="string">
+  UUID of the generation task.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the task: `"pending"`, `"processing"`, `"completed"`, or `"failed"`.
+</ResponseField>
+
+<ResponseField name="prompt" type="string">
+  The original prompt submitted for generation.
+</ResponseField>
+
+<ResponseField name="result_image_url" type="string">
+  Direct download URL for the generated image. Present only when `status` is `"completed"`. `null` otherwise.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Machine-readable error code when `status` is `"failed"`. `null` for all other statuses. See [error codes](/api-reference/chatgpt-images/errors) for possible values.
+</ResponseField>
+
+### Response examples
+
+<CodeGroup>
+
+```json Completed
+{
+  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+  "status": "completed",
+  "prompt": "cat and dog",
+  "result_image_url": "https://cdn.example.com/images/dc62d83d.png",
+  "message": null
+}
+```
+
+```json Processing
+{
+  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+  "status": "processing",
+  "prompt": "cat and dog",
+  "result_image_url": null,
+  "message": null
+}
+```
+
+```json Pending
+{
+  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+  "status": "pending",
+  "prompt": "cat and dog",
+  "result_image_url": null,
+  "message": null
+}
+```
+
+```json Failed
+{
+  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+  "status": "failed",
+  "prompt": "cat and dog",
+  "result_image_url": null,
+  "message": "OPENAI_DECLINED"
+}
+```
+
+</CodeGroup>
+
+## Status values
+
+| Status | Description |
+|---|---|
+| `pending` | Task is in queue, waiting to be processed. |
+| `processing` | Image is currently being generated. |
+| `completed` | Generation completed successfully. Check `result_image_url`. |
+| `failed` | Generation failed. Check `message` for the error code. |
+
+<Note>
+  Tasks timeout after a certain period. Failed tasks return specific error codes in the `message` field. See the [error codes reference](/api-reference/chatgpt-images/errors) for details.
+</Note>

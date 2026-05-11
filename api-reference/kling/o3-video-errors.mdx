@@ -1,0 +1,110 @@
+---
+title: "Kling O3 Video API Error Codes"
+sidebarTitle: "Error Codes"
+description: "All Kling O3 video generation error codes organized by category — user errors, content errors, system errors — with descriptions and solutions."
+---
+
+Runblob returns specific error codes in the `message` field for programmatic handling. Errors can occur at request time (HTTP 4xx/5xx responses) or during asynchronous generation (returned in webhook payloads or status responses).
+
+## Error categories
+
+<Tabs>
+  <Tab title="User Errors">
+    Issues caused by invalid requests or insufficient resources.
+
+    | Code | Description | Solution |
+    |---|---|---|
+    | `INSUFFICIENT_CREDITS` | Not enough credits | Add credits at your dashboard |
+    | `GENERATION_NOT_FOUND` | Generation ID doesn't exist | Verify the generation_id |
+    | `INVALID_PARAMETERS` | Missing or invalid parameters | Check parameter values and types |
+    | `INVALID_IMAGE` | Input image is not valid | Use JPEG, PNG, GIF, or WEBP |
+    | `IMAGE_INACCESSIBLE` | Image URL returned 404/403 | Verify all image URLs are accessible |
+    | `TOO_MANY_IMAGES` | More than 5 images provided | Limit to maximum 5 images |
+    | `MIXED_IMAGE_INPUTS` | Both `images_url` and `images_base64` provided | Use only one image input method |
+    | `INVALID_DURATION` | Duration not 5, 10, or 15 | Use one of the supported duration values |
+    | `INVALID_MODEL` | Model not `kling_o3` or `kling_o3_pro` | Use `kling_o3` (Standard) or `kling_o3_pro` (Pro) |
+
+    ```json
+    {
+      "detail": "INSUFFICIENT_CREDITS"
+    }
+    ```
+  </Tab>
+  <Tab title="Content Errors">
+    Issues with prompt content or uploaded images.
+
+    | Code | Description | Solution |
+    |---|---|---|
+    | `CONTENT_POLICY_VIOLATION` | Content violates usage policies | Modify prompt to comply with content guidelines |
+    | `MODERATION_FAILED` | Content rejected by moderation system | Modify content to comply with guidelines |
+
+    Common causes of `CONTENT_POLICY_VIOLATION`: adult content, violence, copyrighted characters, hate speech.
+
+    ```json
+    {
+      "status": "failed",
+      "message": "CONTENT_POLICY_VIOLATION"
+    }
+    ```
+  </Tab>
+  <Tab title="System Errors">
+    Technical issues on Runblob or service provider side. Credits are automatically refunded for these errors.
+
+    | Code | Description | Action |
+    |---|---|---|
+    | `TIMEOUT` | Exceeded 15-minute limit | Credits refunded; retry |
+    | `TASK_FAILED` | General system error | Credits refunded; retry |
+    | `MAINTENANCE` | Temporary maintenance | Wait and retry |
+    | `SERVICE_UNAVAILABLE` | Service temporarily unavailable | Wait and retry |
+    | `INTERNAL_ERROR` | Unexpected server error | Credits refunded; contact support if persistent |
+
+    ```json
+    {
+      "status": "failed",
+      "message": "TIMEOUT"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## HTTP status codes
+
+| Status | Meaning |
+|---|---|
+| `201` | Generation created successfully |
+| `200` | Request successful |
+| `400` | Invalid parameters or request format |
+| `401` | Invalid or missing API key |
+| `402` | Insufficient credits |
+| `404` | Generation not found |
+| `422` | Invalid input format or missing required fields |
+| `500` | Internal server error |
+| `503` | Service temporarily unavailable |
+
+## Error response examples
+
+**Request-time error (400):**
+```json
+{
+  "detail": "Duration must be 5, 10, or 15 seconds"
+}
+```
+
+**Async failure (in status or webhook):**
+```json
+{
+  "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "failed",
+  "video_url": null,
+  "model": "kling-o3-video-10s-pro",
+  "message": "CONTENT_POLICY_VIOLATION"
+}
+```
+
+<Note>
+  Always handle errors programmatically using the error codes, not human-readable messages. Error messages may change, but codes remain stable.
+</Note>
+
+<Tip>
+  Credits are automatically refunded for `TIMEOUT`, `TASK_FAILED`, and `INTERNAL_ERROR`. Contact [support](https://t.me/runblobsupport) with your `generation_id` if issues persist.
+</Tip>

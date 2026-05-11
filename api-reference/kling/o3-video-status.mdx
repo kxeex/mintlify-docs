@@ -1,0 +1,126 @@
+---
+title: "Check Kling O3 Video Generation Status"
+sidebarTitle: "Check Status"
+description: "GET /v1/kling/o3-video/generations/{id} — retrieve the current status and result of a Kling O3 video generation task, including video URL on completion."
+---
+
+After submitting a Kling O3 video generation request, poll this endpoint to check progress. The endpoint returns the current status and, when complete, a direct URL to your generated video. For production workloads, use [webhooks](/api-reference/kling/o3-video-webhooks) instead of polling.
+
+**Base URL:** `https://platform.runblob.io`
+
+## GET /v1/kling/o3-video/generations/\{generation\_id\}
+
+<ParamField path="generation_id" type="string" required>
+  The unique identifier returned from the generate request.
+</ParamField>
+
+**Status values:**
+
+| Status | Description |
+|---|---|
+| `pending` | Task created, waiting in queue |
+| `processing` | Video is being generated |
+| `completed` | Generation finished, video URL ready |
+| `failed` | Generation failed — check webhook or error codes |
+
+<CodeGroup>
+```bash cURL
+curl -X GET https://platform.runblob.io/v1/kling/o3-video/generations/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```python Python
+import requests, os, time
+
+api_key = os.getenv('RUNBLOB_API_KEY')
+generation_id = '550e8400-e29b-41d4-a716-446655440000'
+
+intervals = [5, 5, 10, 15, 15]
+for i, delay in enumerate(intervals):
+    response = requests.get(
+        f'https://platform.runblob.io/v1/kling/o3-video/generations/{generation_id}',
+        headers={'Authorization': f'Bearer {api_key}'}
+    )
+    data = response.json()
+    if data['status'] == 'completed':
+        print('Video ready:', data['video_url'])
+        break
+    elif data['status'] == 'failed':
+        print('Generation failed')
+        break
+    time.sleep(delay)
+```
+</CodeGroup>
+
+## Response examples
+
+<Tabs>
+  <Tab title="Processing">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "processing",
+      "prompt": "Dragon flying over mountains",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro"
+    }
+    ```
+  </Tab>
+  <Tab title="Completed">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "prompt": "Dragon flying over mountains",
+      "video_url": "https://cdn.example.com/videos/550e8400.mp4",
+      "model": "kling-o3-video-10s-pro"
+    }
+    ```
+  </Tab>
+  <Tab title="Failed">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "prompt": "Dragon flying over mountains",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Response fields
+
+<ResponseField name="generation_id" type="string">
+  Unique identifier for this generation.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status: `pending`, `processing`, `completed`, or `failed`.
+</ResponseField>
+
+<ResponseField name="prompt" type="string">
+  The original text prompt used for generation.
+</ResponseField>
+
+<ResponseField name="video_url" type="string | null">
+  Direct URL to the generated video — only available when `status` is `completed`. Download and save to your own storage; CDN links may expire after 24 hours.
+</ResponseField>
+
+<ResponseField name="model" type="string">
+  Model configuration used (e.g., `kling-o3-video-10s-pro`).
+</ResponseField>
+
+## Expected generation times
+
+| Configuration | Estimated Time |
+|---|---|
+| 5s Standard | ~2-3 minutes |
+| 10s Standard | ~3-5 minutes |
+| 15s Standard | ~5-7 minutes |
+| Pro mode | Add 30-50% |
+
+<Tip>
+  Use [webhooks](/api-reference/kling/o3-video-webhooks) in production to avoid polling. Set a maximum poll timeout of 15 minutes — tasks that exceed this are automatically cancelled and credits are refunded.
+</Tip>

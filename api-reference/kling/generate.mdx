@@ -1,0 +1,389 @@
+---
+title: "POST /v1/kling/generate — Kling AI Video"
+sidebarTitle: "Generate Video"
+description: "POST /v1/kling/generate — create a Kling AI video task from text or image. Supports Kling 3.0, 2.6, motion control, and image-to-video across 14 models."
+---
+
+Submit a generation request to `POST /v1/kling/generate` to create a video using Kling AI. The endpoint returns a `generation_id` immediately — generation typically completes in 2–5 minutes for standard models and 3–6 minutes for motion control. Use the `generation_id` to poll the [status endpoint](/api-reference/kling/status) or receive a push notification via [webhooks](/api-reference/kling/webhooks).
+
+**Base URL:** `https://platform.runblob.io`
+
+---
+
+## Request parameters
+
+<ParamField body="prompt" type="string" required>
+  Text description of the video to generate (1–2500 characters).
+</ParamField>
+
+<ParamField body="negative_prompt" type="string">
+  Description of what should NOT appear in the video (max 2500 characters). Supported by `kling_1.6`, `kling_2.1`, `kling_2.1_pro`, `kling_2.1_master`, `kling_3`, and `kling_3_pro`.
+</ParamField>
+
+<ParamField body="model" type="string" default="kling_2.5_turbo">
+  The model to use for generation. Available values:
+
+  - `kling_3` — Kling 3.0 Standard, 720p, flexible duration (integer 3–15)
+  - `kling_3_pro` — Kling 3.0 Pro, 1080p, flexible duration (integer 3–15)
+  - `kling_3_motion` — Kling 3.0 Motion Control Standard (recommended)
+  - `kling_3_motion_pro` — Kling 3.0 Motion Control Pro
+  - `kling_2.6_motion` — Motion Control Standard (legacy)
+  - `kling_2.6_motion_pro` — Motion Control Pro (legacy)
+  - `kling_2.6` — Audio-enabled, always Pro quality, priority processing
+  - `kling_2.5_turbo` — Standard Turbo (default)
+  - `kling_2.5_turbo_pro` — Professional Turbo
+  - `kling_2.1` — Standard (image-to-video only)
+  - `kling_2.1_pro` — Professional (image-to-video only)
+  - `kling_2.1_master` — Master quality, text-to-video and image-to-video
+  - `kling_1.6` — Standard with full CFG scale control
+  - `kling_1.6_pro` — Professional with full CFG scale control
+</ParamField>
+
+<ParamField body="duration" type="string | integer" default="5">
+  Duration of the generated video.
+
+  - **For `kling_3` and `kling_3_pro`:** send an integer between `3` and `15` (e.g., `4`). Per-second pricing applies.
+  - **For all other models:** send the string `"5"` or `"10"`.
+</ParamField>
+
+<ParamField body="aspect_ratio" type="string" default="16:9">
+  Video aspect ratio. Accepted values: `"16:9"`, `"9:16"`, `"1:1"`.
+
+  For image-to-video mode, aspect ratio is determined automatically from the input image — do not specify this parameter.
+
+  For motion control mode, aspect ratio is detected from the reference video.
+</ParamField>
+
+<ParamField body="cfg_scale" type="number" default="0.5">
+  Creativity balance from `0.0` to `1.0`. `0.0` maximises creativity; `1.0` follows the prompt strictly. Only effective for `kling_1.6` and `kling_1.6_pro`.
+</ParamField>
+
+<ParamField body="seed" type="number">
+  Reproducibility seed (0–2147483647). Use the same seed with the same prompt to reproduce results.
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  HTTPS URL to receive a webhook notification when generation completes or fails. See [Webhooks](/api-reference/kling/webhooks) for payload details.
+</ParamField>
+
+<ParamField body="image_base64" type="string">
+  Base64-encoded input image for image-to-video mode. Accepted formats: JPEG, PNG, WEBP. Cannot be used together with `image_url`.
+</ParamField>
+
+<ParamField body="image_url" type="string">
+  Publicly accessible URL of an input image for image-to-video mode. Cannot be used together with `image_base64`.
+</ParamField>
+
+<ParamField body="reference_video_base64" type="string">
+  Base64-encoded reference video for motion control (MP4, MOV, WEBM). Must be 3–30 seconds. Cannot be used together with `reference_video_url`.
+</ParamField>
+
+<ParamField body="reference_video_url" type="string">
+  Publicly accessible URL of a reference video for motion control. Must be 3–30 seconds. Cannot be used together with `reference_video_base64`.
+</ParamField>
+
+<ParamField body="reference_image_base64" type="string">
+  Base64-encoded reference image for motion control (JPEG, PNG, WEBP). Cannot be used together with `reference_image_url`.
+</ParamField>
+
+<ParamField body="reference_image_url" type="string">
+  Publicly accessible URL of a reference image for motion control. Cannot be used together with `reference_image_base64`.
+</ParamField>
+
+---
+
+## Response fields
+
+<ResponseField name="generation_id" type="string" required>
+  UUID for this generation task. Use it to check status or match incoming webhooks.
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Always `"pending"` on creation. Transitions to `"processing"`, then `"completed"` or `"failed"`.
+</ResponseField>
+
+<ResponseField name="price" type="string" required>
+  Cost in USD for this generation task. Motion control charges per second of the reference video.
+</ResponseField>
+
+---
+
+## Request examples
+
+<CodeGroup>
+
+```bash cURL — Kling 3.0 Standard
+curl -X POST https://platform.runblob.io/v1/kling/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling_3",
+    "prompt": "A golden retriever running through a sunflower field at sunset",
+    "duration": 4
+  }'
+```
+
+```python Python — Kling 3.0 Standard
+import requests
+
+response = requests.post(
+    "https://platform.runblob.io/v1/kling/generate",
+    headers={
+        "Authorization": "Bearer YOUR_API_KEY",
+        "Content-Type": "application/json"
+    },
+    json={
+        "model": "kling_3",
+        "prompt": "A golden retriever running through a sunflower field at sunset",
+        "duration": 4
+    }
+)
+result = response.json()
+print(result["generation_id"])
+```
+
+</CodeGroup>
+
+**Standard/Pro response:**
+
+```json
+{
+  "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "pending",
+  "price": "0.0250"
+}
+```
+
+**Motion control response:**
+
+```json
+{
+  "generation_id": "80844def-c17a-4381-9c07-036cb8c5f045",
+  "status": "pending",
+  "price": "0.3936"
+}
+```
+
+---
+
+## Generation modes
+
+The API supports three distinct generation modes. Choose the mode that matches your input.
+
+<Tabs>
+  <Tab title="Text-to-video">
+    Generate video from a text prompt with no image input required. This is the default mode when you omit `image_base64`, `image_url`, and the `reference_*` parameters.
+
+    **Supported models:** `kling_1.6`, `kling_1.6_pro`, `kling_2.1_master`, `kling_2.5_turbo`, `kling_2.5_turbo_pro`, `kling_2.6`, `kling_3`, `kling_3_pro`
+
+    <Warning>
+      `kling_2.1` and `kling_2.1_pro` do **not** support text-to-video. They require an input image.
+    </Warning>
+
+    ```bash cURL
+    curl -X POST https://platform.runblob.io/v1/kling/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "A futuristic cyberpunk city with neon lights and flying cars",
+        "model": "kling_2.5_turbo",
+        "duration": "5",
+        "aspect_ratio": "16:9"
+      }'
+    ```
+  </Tab>
+  <Tab title="Image-to-video">
+    Animate a still image using `image_base64` or `image_url`. The aspect ratio is detected automatically from the input image — do not set `aspect_ratio` in this mode.
+
+    **Supported models:** `kling_1.6`, `kling_1.6_pro`, `kling_2.1`, `kling_2.1_pro`, `kling_2.1_master`, `kling_2.5_turbo`, `kling_2.5_turbo_pro`, `kling_2.6`, `kling_3`, `kling_3_pro`
+
+    **Accepted image formats:** JPEG, PNG, WEBP (max ~10 MB)
+
+    <Warning>
+      You cannot use `image_base64` and `image_url` in the same request. Choose one.
+    </Warning>
+
+    ```bash cURL — image URL
+    curl -X POST https://platform.runblob.io/v1/kling/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "Make this image come alive with motion",
+        "model": "kling_2.1_master",
+        "image_url": "https://example.com/my-image.jpg",
+        "duration": "10"
+      }'
+    ```
+  </Tab>
+  <Tab title="Motion control">
+    Transfer motion and style from a reference video to a reference image. Both `reference_video` and `reference_image` are required. Duration and aspect ratio are detected automatically from the reference video.
+
+    **Supported models:** `kling_3_motion`, `kling_3_motion_pro`, `kling_2.6_motion`, `kling_2.6_motion_pro`
+
+    **Reference video:** MP4, MOV, or WEBM, 3–30 seconds
+
+    **Reference image:** JPEG, PNG, or WEBP
+
+    **Pricing:** per second of the reference video, rounded up
+    - Standard (`kling_3_motion`, `kling_2.6_motion`): $0.041/sec
+    - Pro (`kling_3_motion_pro`, `kling_2.6_motion_pro`): $0.082/sec
+
+    <Warning>
+      You cannot mix `_base64` and `_url` for the same media type in a single request.
+    </Warning>
+
+    ```bash cURL — motion control with URLs
+    curl -X POST https://platform.runblob.io/v1/kling/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "Apply this motion to the scene",
+        "model": "kling_3_motion",
+        "reference_video_url": "https://example.com/motion.mp4",
+        "reference_image_url": "https://example.com/scene.jpg"
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Models guide
+
+<AccordionGroup>
+  <Accordion title="Kling 3.0 — kling_3, kling_3_pro">
+    The latest generation of Kling AI models with flexible per-second duration and the highest output quality.
+
+    | Property | kling_3 | kling_3_pro |
+    |---|---|---|
+    | Resolution | 720p | 1080p |
+    | Text-to-video | Yes | Yes |
+    | Image-to-video | Yes | Yes |
+    | Motion control | No | No |
+    | Negative prompt | Yes | Yes |
+    | CFG scale | Yes | Yes |
+    | Duration | Integer 3–15 | Integer 3–15 |
+
+    <Warning>
+      For `kling_3` and `kling_3_pro`, send `duration` as an **integer** (e.g., `4`), not a string. Range: 3–15. Default: 5.
+    </Warning>
+
+    **Best for:** Latest generation — flexible duration, high quality
+  </Accordion>
+
+  <Accordion title="Kling 3.0 Motion Control — kling_3_motion, kling_3_motion_pro (recommended)">
+    The recommended motion control models, replacing `kling_2.6_motion` with improved fidelity and physics.
+
+    | Property | kling_3_motion | kling_3_motion_pro |
+    |---|---|---|
+    | Requires reference video + image | Yes | Yes |
+    | Duration | Auto-detected | Auto-detected |
+    | Aspect ratio | Auto-detected | Auto-detected |
+    | Negative prompt | Yes | Yes |
+    | CFG scale | Yes | Yes |
+    | Pricing | $0.041/sec | $0.082/sec |
+
+    **Improvements over Kling 2.6 Motion:**
+    - Better motion fidelity from reference video
+    - More realistic physics (hair, clothing, liquids)
+    - Fewer artifacts and deformations
+    - Better character preservation from reference image
+
+    **Best for:** Motion transfer — use this instead of `kling_2.6_motion`
+  </Accordion>
+
+  <Accordion title="Kling 2.6 Motion Control — kling_2.6_motion, kling_2.6_motion_pro (legacy)">
+    Legacy motion control models. Prefer `kling_3_motion` for new integrations.
+
+    | Property | kling_2.6_motion | kling_2.6_motion_pro |
+    |---|---|---|
+    | Requires reference video + image | Yes | Yes |
+    | Duration | Auto-detected | Auto-detected |
+    | Aspect ratio | Auto-detected | Auto-detected |
+    | Negative prompt | No | No |
+    | CFG scale | No | No |
+    | Pricing | $0.041/sec | $0.082/sec |
+
+    **Best for:** Existing integrations using motion transfer
+  </Accordion>
+
+  <Accordion title="Kling 2.6 — kling_2.6">
+    Audio-enabled generation model with always-Pro quality and priority processing.
+
+    | Property | Value |
+    |---|---|
+    | Text-to-video | Yes |
+    | Image-to-video | Yes |
+    | Audio support | Yes |
+    | Quality | Always Pro |
+    | Priority processing | Yes |
+    | Negative prompt | No |
+    | CFG scale | No |
+
+    **Best for:** Highest quality videos with audio support
+  </Accordion>
+
+  <Accordion title="Kling 2.5 Turbo — kling_2.5_turbo, kling_2.5_turbo_pro (default)">
+    The default model, optimised for fastest generation speed.
+
+    | Property | kling_2.5_turbo | kling_2.5_turbo_pro |
+    |---|---|---|
+    | Text-to-video | Yes | Yes |
+    | Image-to-video | Yes | Yes |
+    | Negative prompt | No | No |
+    | CFG scale | No | No |
+    | Duration | "5" or "10" | "5" or "10" |
+
+    **Best for:** Fastest generation speed
+  </Accordion>
+
+  <Accordion title="Kling 2.1 Master — kling_2.1_master">
+    High-quality model supporting both text-to-video and image-to-video with negative prompt.
+
+    | Property | Value |
+    |---|---|
+    | Text-to-video | Yes |
+    | Image-to-video | Yes |
+    | Negative prompt | Yes |
+    | CFG scale | No |
+    | Duration | "5" or "10" |
+
+    **Best for:** High-quality text-to-video with negative prompt control
+  </Accordion>
+
+  <Accordion title="Kling 2.1 Pro — kling_2.1, kling_2.1_pro">
+    Image-to-video only models. A prompt alone will fail — you must include an image.
+
+    | Property | kling_2.1 | kling_2.1_pro |
+    |---|---|---|
+    | Text-to-video | **No** | **No** |
+    | Image-to-video | Yes | Yes |
+    | Negative prompt | Yes | Yes |
+    | CFG scale | No | No |
+
+    <Warning>
+      `kling_2.1` and `kling_2.1_pro` require `image_base64` or `image_url`. Text-only requests will return a 400 error.
+    </Warning>
+
+    **Best for:** Professional image animation
+  </Accordion>
+
+  <Accordion title="Kling 1.6 — kling_1.6, kling_1.6_pro">
+    Maximum creative control via CFG scale, supporting both text-to-video and image-to-video.
+
+    | Property | kling_1.6 | kling_1.6_pro |
+    |---|---|---|
+    | Text-to-video | Yes | Yes |
+    | Image-to-video | Yes | Yes |
+    | Negative prompt | Yes | Yes |
+    | CFG scale | Yes | Yes |
+    | Duration | "5" or "10" | "5" or "10" |
+
+    **CFG scale guide:**
+    - `0.0–0.3`: Maximum creativity — the AI adds its own interpretations
+    - `0.4–0.6`: Balanced mode (recommended)
+    - `0.7–1.0`: Strict prompt following, minimal deviation
+
+    **Best for:** Maximum creative control with CFG scale
+  </Accordion>
+</AccordionGroup>

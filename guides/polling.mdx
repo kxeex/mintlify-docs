@@ -1,0 +1,111 @@
+---
+title: 'Poll for generation status in Runblob'
+description: 'Check generation progress by polling the status endpoint. Covers status values, response fields, cURL/Python/JS examples, and production best practices.'
+---
+
+When you submit a generation request, Runblob returns a `generation_id`. You can use this ID to poll the status endpoint and check whether your task is still queued, actively processing, or finished. Polling gives you full control over the check interval and is a good fit for scripts, CLIs, and low-volume integrations. For server applications that handle many concurrent generations, consider [webhooks](/guides/webhooks) instead.
+
+## Status values
+
+| Status | Meaning |
+|---|---|
+| `pending` | Task is queued and waiting to be processed |
+| `processing` | Generation is actively in progress |
+| `completed` | Generation succeeded — `video_url` or `image_url` is populated |
+| `failed` | Generation failed — check the `error` field for the error code |
+
+<Note>Tasks timeout after 10 minutes. If a task times out, the status becomes `"failed"` with `error.message` set to `"TIMEOUT"` and your credits are automatically refunded.</Note>
+
+## Polling the status endpoint
+
+Send a `GET` request to `/v1/veo/generations/{generation_id}` with your API key. Poll until the status is either `"completed"` or `"failed"`.
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://platform.runblob.io/v1/veo/generations/YOUR_GENERATION_ID \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```python Python
+import requests
+import time
+import os
+
+api_key = os.getenv('RUNBLOB_API_KEY')
+generation_id = 'ffd473d5-5bef-4e14-bf22-8d559be3c19f'
+
+while True:
+    response = requests.get(
+        f'https://platform.runblob.io/v1/veo/generations/{generation_id}',
+        headers={'Authorization': f'Bearer {api_key}'}
+    )
+    data = response.json()
+    status = data['status']
+
+    if status == 'completed':
+        print(f"Video ready: {data['video_url']}")
+        break
+    elif status == 'failed':
+        print(f"Generation failed: {data.get('error')}")
+        break
+    else:
+        print(f"Status: {status}, waiting...")
+        time.sleep(30)  # Poll every 30 seconds
+```
+
+```javascript JavaScript
+const poll = async (generationId) => {
+  const response = await fetch(
+    `https://platform.runblob.io/v1/veo/generations/${generationId}`,
+    { headers: { 'Authorization': `Bearer ${process.env.RUNBLOB_API_KEY}` } }
+  );
+  const data = await response.json();
+
+  if (data.status === 'completed') {
+    console.log('Video ready:', data.video_url);
+    return data;
+  } else if (data.status === 'failed') {
+    throw new Error(`Generation failed: ${data.error?.message}`);
+  }
+
+  // Not done yet, poll again in 30 seconds
+  await new Promise(resolve => setTimeout(resolve, 30000));
+  return poll(generationId);
+};
+```
+
+</CodeGroup>
+
+## Completed response example
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "completed",
+  "prompt": "A cat playing with a ball in a sunny room",
+  "video_url": "https://your-video.mp4",
+  "created_at": "2025-12-06T21:43:03.374000",
+  "completed_at": "2025-12-06T21:44:06.143000",
+  "seed": 319790131,
+  "error": null
+}
+```
+
+## Best practices
+
+<Tip>
+  Poll every **30 seconds**. Video generation typically takes 1–10 minutes; image generation typically takes 7–30 seconds. Polling more frequently than every 30 seconds is unlikely to yield a result sooner and wastes API quota.
+</Tip>
+
+<Tip>
+  Use **exponential backoff** if you receive rate-limit errors. Start at 30 seconds and double the interval on each retry until the task resolves.
+</Tip>
+
+<Tip>
+  **Store the `generation_id` persistently** — in a database or durable queue — so you can resume status checks if your process restarts before the task finishes.
+</Tip>
+
+<Note>
+  For production workloads that run many concurrent generations, prefer [webhooks](/guides/webhooks) over polling. Webhooks eliminate the need for a polling loop entirely and reduce the number of API calls your application makes.
+</Note>

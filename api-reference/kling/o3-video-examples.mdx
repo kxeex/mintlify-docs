@@ -1,0 +1,222 @@
+---
+title: "Kling O3 Video Generation Code Examples"
+sidebarTitle: "Code Examples"
+description: "Ready-to-run code examples for Kling O3 video generation — text-to-video, image-to-video, polling, and webhook integration in cURL, Python, and JavaScript."
+---
+
+These examples cover common Kling O3 video generation patterns. All examples use the base URL `https://platform.runblob.io` and require a valid API key in the `Authorization: Bearer` header.
+
+## cURL examples
+
+<CodeGroup>
+```bash Text-to-Video
+curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A cat walking in a garden"
+  }'
+```
+
+```bash Custom Settings
+curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Futuristic city with flying cars, neon lights, rain",
+    "duration": "10",
+    "aspect_ratio": "16:9",
+    "model": "kling_o3_pro"
+  }'
+```
+
+```bash Image-to-Video
+curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Make the character wave and smile",
+    "images_url": ["https://example.com/character.jpg"],
+    "duration": "5",
+    "aspect_ratio": "9:16",
+    "model": "kling_o3"
+  }'
+```
+
+```bash With Webhook
+curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Dragon flying over mountains",
+    "duration": "10",
+    "model": "kling_o3_pro",
+    "callback_url": "https://your-app.com/webhook/o3-video"
+  }'
+```
+
+```bash Check Status
+curl -X GET https://platform.runblob.io/v1/kling/o3-video/generations/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+</CodeGroup>
+
+## Python
+
+```python
+import requests
+import time
+from typing import Optional, Dict
+
+class KlingO3VideoClient:
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+        self.base_url = "https://platform.runblob.io"
+        self.headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+    def generate(self, prompt: str, **kwargs) -> Dict:
+        """Generate video with Kling O3 model."""
+        response = requests.post(
+            f"{self.base_url}/v1/kling/o3-video/generate",
+            headers=self.headers,
+            json={"prompt": prompt, **kwargs}
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def get_status(self, generation_id: str) -> Dict:
+        """Get generation status."""
+        response = requests.get(
+            f"{self.base_url}/v1/kling/o3-video/generations/{generation_id}",
+            headers=self.headers
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def wait_for_completion(self, generation_id: str, max_wait: int = 900) -> str:
+        """Poll until video is ready (max 15 minutes)."""
+        intervals = [5, 5, 10, 15, 15]  # Progressive backoff in seconds
+        start_time = time.time()
+        attempt = 0
+
+        while time.time() - start_time < max_wait:
+            result = self.get_status(generation_id)
+
+            if result["status"] == "completed":
+                return result["video_url"]
+            elif result["status"] == "failed":
+                raise Exception(f"Generation failed: {result.get('message')}")
+
+            delay = intervals[min(attempt, len(intervals) - 1)]
+            time.sleep(delay)
+            attempt += 1
+
+        raise TimeoutError("Generation timed out after 15 minutes")
+
+# Usage
+client = KlingO3VideoClient("YOUR_API_KEY")
+
+result = client.generate(
+    "Dragon flying over mountains at sunset",
+    duration="10",
+    model="kling_o3_pro"
+)
+print(f"Generation ID: {result['generation_id']}")
+
+video_url = client.wait_for_completion(result["generation_id"])
+print(f"Video ready: {video_url}")
+```
+
+**Image-to-video with base64:**
+
+```python
+import base64
+
+def encode_image(image_path: str) -> str:
+    with open(image_path, "rb") as f:
+        return f"data:image/jpeg;base64,{base64.b64encode(f.read()).decode()}"
+
+client = KlingO3VideoClient("YOUR_API_KEY")
+result = client.generate(
+    "Animate this photo with smooth motion",
+    images_base64=[encode_image("photo.jpg")],
+    duration="5",
+    model="kling_o3"
+)
+video_url = client.wait_for_completion(result["generation_id"])
+print(f"Video ready: {video_url}")
+```
+
+## JavaScript / Node.js
+
+```javascript
+class KlingO3VideoClient {
+  constructor(apiKey) {
+    this.apiKey = apiKey;
+    this.baseUrl = 'https://platform.runblob.io';
+  }
+
+  async generate(prompt, options = {}) {
+    const response = await fetch(`${this.baseUrl}/v1/kling/o3-video/generate`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prompt, ...options })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(`Generation failed: ${error.detail || 'Unknown error'}`);
+    }
+
+    return response.json();
+  }
+
+  async getStatus(generationId) {
+    const response = await fetch(
+      `${this.baseUrl}/v1/kling/o3-video/generations/${generationId}`,
+      { headers: { 'Authorization': `Bearer ${this.apiKey}` } }
+    );
+    return response.json();
+  }
+
+  async waitForCompletion(generationId, maxWait = 900000) {
+    const intervals = [5000, 5000, 10000, 15000, 15000];
+    const startTime = Date.now();
+    let attempt = 0;
+
+    while (Date.now() - startTime < maxWait) {
+      const result = await this.getStatus(generationId);
+
+      if (result.status === 'completed') return result.video_url;
+      if (result.status === 'failed') throw new Error(`Failed: ${result.message}`);
+
+      const delay = intervals[Math.min(attempt, intervals.length - 1)];
+      await new Promise(resolve => setTimeout(resolve, delay));
+      attempt++;
+    }
+    throw new Error('Generation timed out');
+  }
+}
+
+// Usage
+const client = new KlingO3VideoClient('YOUR_API_KEY');
+
+const result = await client.generate(
+  'Dragon flying over mountains at sunset',
+  { duration: '10', model: 'kling_o3_pro' }
+);
+
+console.log('Generation ID:', result.generation_id);
+const videoUrl = await client.waitForCompletion(result.generation_id);
+console.log('Video ready:', videoUrl);
+```
+
+<Note>
+  Download and save generated videos to your own storage — CDN URLs may expire after 24 hours. For production workloads, use webhooks instead of polling to receive instant notifications.
+</Note>

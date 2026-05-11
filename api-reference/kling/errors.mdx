@@ -1,0 +1,248 @@
+---
+title: "Kling AI video generation error codes"
+sidebarTitle: "Error Codes"
+description: "Kling AI video API error codes with HTTP status codes and example responses. Covers model errors, content violations, system failures, and resolution steps."
+---
+
+All synchronous errors (invalid parameters, authentication failures, insufficient credits) return an HTTP error status and a JSON body with a `detail` field. Asynchronous errors that occur during generation appear in the `message` field of a failed generation record or webhook payload. Check model compatibility before making requests to avoid the most common validation errors.
+
+---
+
+## Error categories
+
+<Tabs>
+  <Tab title="User errors">
+    These errors result from invalid requests or insufficient account resources.
+
+    <AccordionGroup>
+      <Accordion title="INSUFFICIENT_CREDITS — 402 Payment Required">
+        Your account does not have enough credits to complete this request.
+
+        **Solution:** Add more credits to your account in the dashboard.
+
+        ```json
+        {
+          "detail": "INSUFFICIENT_CREDITS"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Generation not found — 404 Not Found">
+        The `generation_id` you provided does not match any known generation task.
+
+        **Solution:** Verify the generation ID is correct and belongs to your account.
+
+        ```json
+        {
+          "detail": "Generation not found"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Missing credentials — 401 Unauthorized">
+        No API key was provided, or the provided key is invalid.
+
+        **Solution:** Include a valid Bearer token in the `Authorization` header: `Authorization: Bearer YOUR_API_KEY`.
+
+        ```json
+        {
+          "detail": "Missing credentials"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Validation error — 422 Unprocessable Entity">
+        One or more request parameters are invalid or a required field is missing.
+
+        **Solution:** Check the parameter types and values in your request body. Ensure required fields like `prompt` are present.
+
+        ```json
+        {
+          "detail": "Validation error: prompt is required"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Version errors">
+    These errors occur when a request uses parameters that are incompatible with the selected model version.
+
+    <AccordionGroup>
+      <Accordion title="Version 2.1 Pro requires image — 400 Bad Request">
+        `kling_2.1` and `kling_2.1_pro` only support image-to-video and require an input image. A text-only prompt is not accepted.
+
+        **Solution:** Provide `image_base64` or `image_url`, or switch to a model that supports text-to-video (e.g., `kling_2.5_turbo`).
+
+        ```json
+        {
+          "detail": "Version 2.1 Pro is only available for image-to-video. Please provide image_base64 or image_url."
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Both image methods provided — 400 Bad Request">
+        You sent both `image_base64` and `image_url` in the same request.
+
+        **Solution:** Choose one image input method per request.
+
+        ```json
+        {
+          "detail": "Cannot provide both image_base64 and image_url. Please use one method."
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Feature not supported — 400 Bad Request">
+        The requested feature is not available for the selected model version. Common examples:
+
+        - `cfg_scale` is only effective for `kling_1.6` and `kling_1.6_pro`
+        - `negative_prompt` is not supported by `kling_2.5_turbo`, `kling_2.6`, or motion control legacy models
+
+        **Solution:** Check the [models guide](/api-reference/kling/generate#models-guide) and the compatibility matrix below to confirm which features your chosen model supports.
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Generation errors">
+    These errors occur asynchronously during the generation process. They appear in the `message` field of the generation status or webhook payload when `status` is `"failed"`.
+
+    <AccordionGroup>
+      <Accordion title="TIMEOUT">
+        Generation exceeded the maximum processing time of 15 minutes.
+
+        **Action:** Credits are automatically refunded. Retry your request.
+
+        ```json
+        {
+          "status": "failed",
+          "message": "TIMEOUT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="CONTENT_POLICY_VIOLATION">
+        The prompt or input image violates Runblob's content usage policies.
+
+        **Solution:** Modify your prompt or input to comply with the content guidelines. Credits are not refunded for policy violations.
+
+        ```json
+        {
+          "status": "failed",
+          "message": "CONTENT_POLICY_VIOLATION"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="TASK_FAILED">
+        Generation failed due to an internal system error.
+
+        **Action:** Credits are automatically refunded. Retry your request. If the problem persists, contact support.
+
+        ```json
+        {
+          "status": "failed",
+          "message": "TASK_FAILED"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="INVALID_IMAGE">
+        The image you provided is not valid, is corrupted, or is in an unsupported format.
+
+        **Solution:** Ensure you are sending a valid JPEG, PNG, or WEBP file. Verify the base64 encoding if using `image_base64`.
+
+        ```json
+        {
+          "status": "failed",
+          "message": "INVALID_IMAGE"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="IMAGE_INACCESSIBLE">
+        The image URL you provided is not accessible or returns an error.
+
+        **Solution:** Verify the URL is publicly accessible over HTTPS and returns the image file directly. Signed URLs that expire before generation completes will trigger this error.
+
+        ```json
+        {
+          "status": "failed",
+          "message": "IMAGE_INACCESSIBLE"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="System errors">
+    These errors indicate a temporary problem on Runblob's infrastructure.
+
+    <AccordionGroup>
+      <Accordion title="Internal server error — 500">
+        An unexpected error occurred on the server.
+
+        **Action:** Retry your request. If the issue persists, contact support.
+
+        ```json
+        {
+          "detail": "Internal server error"
+        }
+        ```
+      </Accordion>
+
+      <Accordion title="Service unavailable — 503">
+        The service is temporarily unavailable, typically during maintenance or high load.
+
+        **Action:** Wait a few minutes and retry your request.
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+</Tabs>
+
+---
+
+## HTTP status code reference
+
+| Code | Status | Meaning |
+|---|---|---|
+| `200` | OK | Request successful |
+| `201` | Created | Generation task created successfully |
+| `400` | Bad Request | Invalid parameters or request format |
+| `401` | Unauthorized | Invalid or missing API key |
+| `402` | Payment Required | Insufficient credits |
+| `404` | Not Found | Generation task not found |
+| `422` | Validation Error | Invalid input format or missing required fields |
+| `500` | Internal Server Error | Server-side error |
+| `503` | Service Unavailable | Service temporarily unavailable |
+
+---
+
+## Model compatibility matrix
+
+Use this matrix to confirm which features each model version supports before making a request.
+
+| Feature | 1.6 | 2.1 Pro | 2.1 Master | 2.5 Turbo | 2.6 |
+|---|---|---|---|---|---|
+| Text-to-video | Yes | **No** | Yes | Yes | Yes |
+| Image-to-video | Yes | Yes | Yes | Yes | Yes |
+| Audio support | No | No | No | No | Yes |
+| Negative prompt | Yes | Yes | Yes | No | No |
+| CFG scale | Yes | No | No | No | No |
+| Standard mode | Yes | No | Yes | Yes | No |
+| Professional mode | Yes | Yes | Yes | Yes | Always |
+| Priority processing | No | No | No | No | Yes |
+
+---
+
+## Webhook error codes
+
+When you use webhooks, failures are reported in the `message` field of the payload. The table below summarises the codes, their categories, and whether credits are refunded.
+
+| Code | Category | Description | Refund |
+|---|---|---|---|
+| `TIMEOUT` | Generation error | Generation exceeded 15-minute timeout | Yes |
+| `CONTENT_POLICY_VIOLATION` | Content error | Content violates usage policies | No |
+| `TASK_FAILED` | System error | Generation failed due to system error | Yes |
+| `INVALID_IMAGE` | User error | Image is not valid or corrupted | No |
+| `IMAGE_INACCESSIBLE` | User error | Image URL is inaccessible or invalid | No |

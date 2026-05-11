@@ -1,0 +1,77 @@
+---
+title: "Nano Banana Image Webhook Notifications"
+sidebarTitle: "Webhooks"
+description: "Receive instant POST notifications when Nano Banana image generation completes or fails. Set callback_url on your generate request to avoid polling."
+---
+
+Webhooks let Runblob notify your server the moment a Nano Banana image generation task completes or fails — no polling required. Pass a `callback_url` in your generate request, and Runblob will POST the result to your endpoint.
+
+## Setup
+
+Include `callback_url` in your generate request:
+
+```bash
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A magical forest with glowing mushrooms",
+    "model": "pro",
+    "callback_url": "https://your-server.com/webhook"
+  }'
+```
+
+Your endpoint must accept HTTP POST requests and return `200` quickly. Process the payload asynchronously.
+
+## Payload structure
+
+<Tabs>
+  <Tab title="Completed">
+    ```json
+    {
+      "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "completed",
+      "prompt": "A magical forest with glowing mushrooms",
+      "result_image_url": "https://cdn.runblob.io/images/your-image.jpg",
+      "message": null
+    }
+    ```
+  </Tab>
+  <Tab title="Failed">
+    ```json
+    {
+      "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "failed",
+      "prompt": "A magical forest with glowing mushrooms",
+      "result_image_url": null,
+      "message": "MODERATION_FAILED"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Example implementation
+
+```python
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route('/webhook', methods=['POST'])
+def handle_webhook():
+    data = request.json
+    task_uuid = data['task_uuid']
+
+    if data['status'] == 'completed':
+        print(f"Image ready: {data['result_image_url']}")
+        # Process the image...
+    else:
+        print(f"Failed: {data['message']}")
+
+    return 'OK', 200
+```
+
+<Warning>
+  Always return `200` immediately. Processing heavy work synchronously will cause webhook timeouts and trigger retries.
+</Warning>
+
+Runblob retries failed webhook deliveries up to 5 times with 30-second intervals. All webhook URLs must use HTTPS.

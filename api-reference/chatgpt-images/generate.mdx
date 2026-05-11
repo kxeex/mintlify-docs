@@ -1,0 +1,182 @@
+---
+title: "POST /v1/chatgpt-images/generate — ChatGPT Image"
+sidebarTitle: "Generate Image"
+description: "Create a ChatGPT Image 1.5 generation task using GPT-4o. Accepts a text prompt and up to 4 reference images in URL or base64 format."
+---
+
+The generate endpoint creates an asynchronous image generation task using ChatGPT Image 1.5 (powered by GPT-4o). You submit a prompt and optional reference images, and the API immediately returns a `task_uuid` you use to poll for results or receive a webhook notification when the image is ready.
+
+**Base URL:** `https://platform.runblob.io`
+
+## Request
+
+`POST /v1/chatgpt-images/generate`
+
+### Parameters
+
+<ParamField body="prompt" type="string" required>
+  Text description of the image. Must be between 1 and 4000 characters.
+</ParamField>
+
+<ParamField body="aspect_ratio" type="string">
+  Image aspect ratio. Options: `1:1` (square), `4:3` (landscape), `3:4` (portrait). If omitted, the model automatically selects the best ratio for your prompt.
+</ParamField>
+
+<ParamField body="images" type="array">
+  Array of up to 4 images for reference-based generation. Each element can be:
+
+  - **HTTP/HTTPS URL** — e.g. `"https://example.com/image.jpg"`. Must be publicly accessible; the server saves as a link and does not download the file.
+  - **Base64 with MIME type** — e.g. `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`
+  - **Plain base64** — no prefix; decoded as JPEG by default and automatically uploaded to S3.
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  Webhook URL to receive a POST notification when the generation completes or fails.
+</ParamField>
+
+### Request examples
+
+<CodeGroup>
+
+```bash Text-to-image
+curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "A futuristic city with flying cars, neon lights, cyberpunk style"}'
+```
+
+```bash With aspect ratio
+curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A beautiful portrait in studio lighting",
+    "aspect_ratio": "3:4"
+  }'
+```
+
+```bash With reference images (URLs)
+curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Combine these images into a beautiful collage",
+    "images": [
+      "https://example.com/ref1.jpg",
+      "https://example.com/ref2.jpg"
+    ]
+  }'
+```
+
+```bash With base64 images
+curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Create a story from these moments",
+    "images": [
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+      "data:image/png;base64,iVBORw0KGgoAAAANS..."
+    ],
+    "callback_url": "https://your-app.com/webhooks/chatgpt-images"
+  }'
+```
+
+</CodeGroup>
+
+## Response
+
+The API responds immediately with a task identifier and initial status. Image generation typically takes 1–3 minutes.
+
+```json
+{
+  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+  "status": "pending",
+  "price": "0.0123"
+}
+```
+
+### Response fields
+
+<ResponseField name="task_uuid" type="string">
+  UUID of the generation task. Use this to [check status](/api-reference/chatgpt-images/status) or correlate with [webhook notifications](/api-reference/chatgpt-images/webhooks).
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial status, always `"pending"`.
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Amount charged in USD for this generation.
+</ResponseField>
+
+<Note>
+  Use `GET /v1/chatgpt-images/generations/{task_uuid}` to poll for results, or set a `callback_url` to receive a webhook when the task finishes.
+</Note>
+
+## Generation modes
+
+### 1. Text-to-image
+
+Generate an image from a text prompt only. No reference images required.
+
+```json
+{
+  "prompt": "A futuristic cyberpunk city with neon lights"
+}
+```
+
+### 2. Reference-based generation
+
+Guide the generation using up to 4 reference images. Supported formats are JPEG, PNG, and WEBP.
+
+```json
+{
+  "prompt": "Combine these images into a beautiful collage",
+  "images": [
+    "https://example.com/ref1.jpg",
+    "data:image/png;base64,iVBORw0KGgoAAAANS...",
+    "/9j/4AAQSkZJRg..."
+  ]
+}
+```
+
+## Image format options
+
+| Format | Example | Notes |
+|---|---|---|
+| HTTP/HTTPS URL | `"https://example.com/image.jpg"` | Must be publicly accessible. Server saves as link. |
+| Base64 with MIME | `"data:image/jpeg;base64,/9j/4AAQ..."` | Include the full `data:` prefix. |
+| Plain base64 | `"/9j/4AAQSkZJRg..."` | No prefix. Decoded as JPEG by default. Uploaded to S3. |
+
+## Error responses
+
+<CodeGroup>
+
+```json 400 Bad Request
+{
+  "detail": "Validation error: images format invalid"
+}
+```
+
+```json 402 Payment Required
+{
+  "detail": "INSUFFICIENT_CREDITS"
+}
+```
+
+```json 500 Internal Server Error
+{
+  "detail": "OPENAI_DECLINED"
+}
+```
+
+```json 503 Service Unavailable
+{
+  "detail": "Maintenance"
+}
+```
+
+</CodeGroup>
+
+See the [error codes reference](/api-reference/chatgpt-images/errors) for a full list of error codes and solutions.

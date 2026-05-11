@@ -1,0 +1,192 @@
+---
+title: "ChatGPT Image 1.5 API error codes"
+sidebarTitle: "Error Codes"
+description: "ChatGPT Image 1.5 error codes with solutions — covers INSUFFICIENT_CREDITS, OPENAI_DECLINED, Maintenance, HTTP status codes, and validation errors."
+---
+
+All errors return specific codes in the `detail` field (for synchronous HTTP errors) or the `message` field (for failed task statuses). Always handle errors programmatically using these codes rather than human-readable message text.
+
+## Error categories
+
+### User errors
+
+Issues caused by invalid requests or insufficient resources.
+
+<AccordionGroup>
+  <Accordion title="INSUFFICIENT_CREDITS — 402 Payment Required">
+    Not enough credits in your account to complete the request.
+
+    ```json
+    {
+      "detail": "INSUFFICIENT_CREDITS"
+    }
+    ```
+
+    **Solution:** Add more credits to your account and check your current balance in the dashboard.
+  </Accordion>
+
+  <Accordion title="Task not found — 404 Not Found">
+    No task exists with the specified UUID.
+
+    ```json
+    {
+      "detail": "Task not found"
+    }
+    ```
+
+    **Solution:** Verify the `task_uuid` is correct and belongs to your account.
+  </Accordion>
+
+  <Accordion title="Invalid request — 400 Bad Request">
+    Request parameters are invalid or missing required fields.
+
+    ```json
+    {
+      "detail": "Validation error: images format invalid"
+    }
+    ```
+
+    **Common causes:**
+    - Prompt length outside 1–4000 characters
+    - More than 4 images provided
+    - Invalid image format
+    - Unsupported `aspect_ratio` value
+
+    **Solution:** Check all parameter values and types against the [generate reference](/api-reference/chatgpt-images/generate).
+  </Accordion>
+
+  <Accordion title="Invalid image format — 400 Bad Request">
+    One or more images are not in a valid format.
+
+    ```json
+    {
+      "detail": "Invalid image format"
+    }
+    ```
+
+    **Solution:** Ensure images are:
+    - Valid HTTP/HTTPS URLs
+    - Base64 with a proper MIME type prefix (e.g. `data:image/jpeg;base64,...`)
+    - Plain base64 without a prefix (decoded as JPEG)
+  </Accordion>
+</AccordionGroup>
+
+### System errors
+
+Technical issues on RunBlob or OpenAI's side.
+
+<AccordionGroup>
+  <Accordion title="OPENAI_DECLINED — 500 Internal Server Error">
+    OpenAI's service declined the request or an internal error occurred. The service automatically attempts a refund.
+
+    ```json
+    {
+      "detail": "OPENAI_DECLINED"
+    }
+    ```
+
+    This error also appears in the `message` field on failed tasks:
+
+    ```json
+    {
+      "status": "failed",
+      "message": "OPENAI_DECLINED"
+    }
+    ```
+
+    **Action:** Wait a few minutes and retry. If the issue persists, contact support with your `task_uuid`.
+  </Accordion>
+
+  <Accordion title="Maintenance — 503 Service Unavailable">
+    The service is temporarily unavailable for maintenance.
+
+    ```json
+    {
+      "detail": "Maintenance"
+    }
+    ```
+
+    **Action:** Wait for maintenance to complete. Check status announcements and retry after the maintenance window.
+  </Accordion>
+
+  <Accordion title="Internal server error — 500 Internal Server Error">
+    An unexpected error occurred on the server.
+
+    **Action:** Retry your request. Contact support if the issue persists.
+  </Accordion>
+</AccordionGroup>
+
+## Complete error reference
+
+| Code | Category | HTTP Status | Description |
+|---|---|---|---|
+| `INSUFFICIENT_CREDITS` | User | 402 | Not enough credits (automatic refund not issued) |
+| `OPENAI_DECLINED` | System | 500 | OpenAI declined the request — automatic refund attempted |
+| `Maintenance` | System | 503 | Service temporarily unavailable |
+
+## HTTP status code reference
+
+| Status | Name | Description |
+|---|---|---|
+| `201` | Created | Generation task created successfully |
+| `200` | OK | Request successful |
+| `400` | Bad Request | Invalid parameters, image format, or request format |
+| `401` | Unauthorized | Invalid or missing API key |
+| `402` | Payment Required | Insufficient credits |
+| `404` | Not Found | Task not found |
+| `422` | Validation Error | Invalid input format or missing required fields |
+| `500` | Internal Server Error | Server-side error (`OPENAI_DECLINED` or other) |
+| `503` | Service Unavailable | Service temporarily unavailable (Maintenance) |
+
+## Common issues and solutions
+
+### "INSUFFICIENT_CREDITS"
+
+**Cause:** Your account balance is too low to complete the generation.
+
+**Solution:**
+- Add more credits to your account.
+- Check your current balance in the dashboard.
+
+---
+
+### "OPENAI_DECLINED"
+
+**Cause:** OpenAI's service rejected the request or an internal error occurred.
+
+**Solution:**
+- The service automatically attempts a refund.
+- Wait a few minutes and try again.
+- If the issue persists, contact support with your `task_uuid`.
+
+---
+
+### "Maintenance"
+
+**Cause:** The service is temporarily disabled for maintenance.
+
+**Solution:**
+- Wait for maintenance to complete.
+- Check the status page or announcements for updates.
+- Retry after the maintenance window.
+
+---
+
+### "Invalid image format"
+
+**Cause:** Images were provided in an incorrect format.
+
+**Solution:**
+- Use valid HTTP/HTTPS URLs.
+- Or use base64 with MIME prefix: `data:image/jpeg;base64,...`
+- Or use plain base64 (decoded as JPEG).
+
+---
+
+### "More than 4 images"
+
+**Cause:** The `images` array contains more than the maximum allowed entries.
+
+**Solution:**
+- Limit the `images` array to a maximum of 4 elements.
+- Combine multiple images if needed before sending.

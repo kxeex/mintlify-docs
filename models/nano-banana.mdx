@@ -1,0 +1,158 @@
+---
+title: "Nano Banana: Ultra-Fast Image Generation"
+description: "Generate images in 7–30 seconds with Nano Banana via Runblob. Standard, Pro, and V2 models support up to 4K quality and multi-image input. From $0.018/image."
+---
+
+Nano Banana is Runblob's fastest image generation model, powered by Google Gemini. Generation completes in 7–30 seconds across all tiers, making it ideal for real-time applications, rapid prototyping, and high-throughput pipelines. You can also pass in up to 8 reference images for editing and transformation workflows.
+
+**Base URL:** `https://platform.runblob.io`  
+**Endpoint:** `POST /v1/gemini/generate`
+
+## Available models
+
+| Model | Value | Quality options | Max input images | Description |
+|---|---|---|---|---|
+| Standard | `standard` | `standard` only | 4 | Fast generation with Gemini 2.5 Flash |
+| Pro | `pro` | `standard`, `2k`, `4k` | 8 | High quality with Gemini 3.0 Pro |
+| Nano Banana 2 | `v2` | `standard`, `2k`, `4k` | 8 | Next-gen with Gemini 3.1 Flash |
+
+## Quick start
+
+```bash
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A cute orange cat sitting on a windowsill, golden hour lighting",
+    "model": "standard",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "pending",
+  "price": "0.0200"
+}
+```
+
+Use the `task_uuid` to poll for status or configure a webhook via `callback_url`.
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `prompt` | string | — | **Required.** Text description of the image (1–4000 characters) |
+| `model` | string | `"standard"` | `"standard"`, `"pro"`, or `"v2"` |
+| `quality` | string | `"standard"` | `"standard"`, `"2k"`, or `"4k"` — `2k`/`4k` require `pro` or `v2` |
+| `aspect_ratio` | string | `"auto"` | See aspect ratio options below |
+| `temperature` | number | `0.7` | Creativity level from 0 to 1. Higher = more creative. |
+| `images` | array | — | Input images for editing/transformation (base64 or URLs) |
+| `callback_url` | string | — | Webhook URL for completion notifications |
+
+<Warning>
+  The `quality` values `"2k"` and `"4k"` are only available for the `pro` and `v2` models. Using them with `standard` will result in an error.
+</Warning>
+
+## Aspect ratios
+
+| Category | Options |
+|---|---|
+| Auto | `"auto"` |
+| Landscape | `"21:9"`, `"16:9"`, `"4:3"`, `"3:2"` |
+| Square | `"1:1"` |
+| Portrait | `"9:16"`, `"3:4"`, `"2:3"` |
+| Flexible | `"5:4"`, `"4:5"` |
+
+## Input images
+
+You can pass existing images to Nano Banana for editing, transformation, or compositing. Images can be provided as base64 strings or URLs and can be mixed in the same request.
+
+<Tabs>
+  <Tab title="Standard model">
+    Accepts up to **4 images** per request.
+
+    ```json
+    {
+      "prompt": "Remove the background from this photo",
+      "model": "standard",
+      "images": [
+        "data:image/jpeg;base64,/9j/4AAQ...",
+        "https://example.com/photo.jpg"
+      ]
+    }
+    ```
+  </Tab>
+  <Tab title="Pro / V2 models">
+    Accepts up to **8 images** per request.
+
+    ```json
+    {
+      "prompt": "Combine these images into a collage",
+      "model": "pro",
+      "quality": "4k",
+      "images": [
+        "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+        "https://example.com/image2.jpg",
+        "data:image/png;base64,iVBORw0KGgo..."
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+**Image requirements:**
+- Formats: JPEG, PNG, WEBP
+- Max size: 20 MB per image
+- Supply as base64 (`"data:image/jpeg;base64,..."`) or a public URL
+
+## Model examples
+
+<Tabs>
+  <Tab title="Standard">
+    ```bash
+    curl -X POST https://platform.runblob.io/v1/gemini/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "A serene lake surrounded by pine trees at dawn",
+        "model": "standard",
+        "aspect_ratio": "16:9"
+      }'
+    ```
+  </Tab>
+  <Tab title="Pro with 4K">
+    ```bash
+    curl -X POST https://platform.runblob.io/v1/gemini/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "A detailed architectural blueprint of a futuristic skyscraper",
+        "model": "pro",
+        "quality": "4k",
+        "aspect_ratio": "9:16"
+      }'
+    ```
+  </Tab>
+  <Tab title="Nano Banana 2 (V2)">
+    ```bash
+    curl -X POST https://platform.runblob.io/v1/gemini/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "A photorealistic still life of tropical fruits on marble",
+        "model": "v2",
+        "quality": "4k",
+        "aspect_ratio": "1:1",
+        "temperature": 0.5
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+## Full API reference
+
+See the complete endpoint documentation, status polling, webhook events, and error codes in the [Nano Banana API reference](/api-reference/nanobanana/generate).

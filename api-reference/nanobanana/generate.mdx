@@ -1,0 +1,163 @@
+---
+title: "POST /v1/gemini/generate — Nano Banana Image"
+sidebarTitle: "Generate Image"
+description: "Create a Nano Banana image generation task. Choose Standard, Pro, or V2 models with up to 4K quality, flexible aspect ratios, and 7–30 second generation times."
+---
+
+The generate endpoint creates an asynchronous image generation task using Nano Banana (powered by Gemini). You choose from three models — Standard, Pro, or the next-generation V2 — each offering different quality options and input image limits. The API returns a `task_uuid` immediately; use it to poll for results or receive a webhook notification when the image is ready.
+
+**Base URL:** `https://platform.runblob.io`
+
+## Available models
+
+| Model | Value | Quality options | Max input images | Description |
+|---|---|---|---|---|
+| Standard | `standard` | `standard` only | 4 | Fast generation with Gemini 2.5 Flash |
+| Pro | `pro` | `standard`, `2k`, `4k` | 8 | High quality with Gemini 3.0 Pro |
+| **Nano Banana 2** | `v2` | `standard`, `2k`, `4k` | 8 | Next-gen with Gemini 3.1 Flash |
+
+## Request
+
+`POST /v1/gemini/generate`
+
+### Parameters
+
+<ParamField body="prompt" type="string" required>
+  Text description of the image. Must be between 1 and 4000 characters.
+</ParamField>
+
+<ParamField body="model" type="string" default="standard">
+  Model version to use: `"standard"`, `"pro"`, or `"v2"`.
+</ParamField>
+
+<ParamField body="quality" type="string" default="standard">
+  Output image quality. Options: `"standard"`, `"2k"`, or `"4k"`. The `2k` and `4k` options are only available for the `pro` and `v2` models — using them with `standard` returns an error.
+</ParamField>
+
+<ParamField body="aspect_ratio" type="string" default="auto">
+  Image aspect ratio. Options:
+
+  - `"auto"` — model selects automatically
+  - **Landscape:** `"21:9"`, `"16:9"`, `"4:3"`, `"3:2"`
+  - **Square:** `"1:1"`
+  - **Portrait:** `"9:16"`, `"3:4"`, `"2:3"`
+  - **Flexible:** `"5:4"`, `"4:5"`
+</ParamField>
+
+<ParamField body="temperature" type="number" default="0.7">
+  Creativity level from `0` to `1`. Higher values produce more creative and varied results.
+</ParamField>
+
+<ParamField body="images" type="array">
+  Array of input images for image editing or transformation. Accepts base64 strings or HTTP/HTTPS URLs. Maximum 4 images for `standard`, maximum 8 for `pro` and `v2`. Maximum 20 MB per image. Supported formats: JPEG, PNG, WEBP.
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  Webhook URL to receive a POST notification when the generation completes or fails.
+</ParamField>
+
+### Request examples
+
+<CodeGroup>
+
+```bash Text-to-image
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A cute orange cat sitting on a windowsill, golden hour lighting",
+    "model": "standard",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+```bash Pro model with 4K
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A stunning mountain landscape at golden hour",
+    "model": "pro",
+    "quality": "4k",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+```bash Nano Banana 2 (V2)
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A futuristic skyline with aurora borealis",
+    "model": "v2",
+    "quality": "2k",
+    "aspect_ratio": "21:9"
+  }'
+```
+
+```bash Image editing
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Combine these images into a collage",
+    "images": [
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+      "https://example.com/image2.jpg",
+      "data:image/png;base64,iVBORw0KGgo..."
+    ]
+  }'
+```
+
+</CodeGroup>
+
+## Response
+
+The API responds immediately with a task identifier and initial status. Image generation typically takes 7–30 seconds.
+
+```json
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "pending",
+  "price": "0.0200"
+}
+```
+
+### Response fields
+
+<ResponseField name="task_uuid" type="string">
+  UUID of the generation task. Use this to [check status](/api-reference/nanobanana/status) or correlate with [webhook notifications](/api-reference/nanobanana/webhooks).
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial status, always `"pending"`.
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Amount charged in USD for this generation.
+</ResponseField>
+
+<Warning>
+  The `quality` parameter (`2k`, `4k`) is only available for the `pro` and `v2` models. Using it with the `standard` model returns a validation error.
+</Warning>
+
+## Input images
+
+You can provide input images for editing or transformation.
+
+- **Base64:** `"data:image/jpeg;base64,/9j/4AAQ..."` or plain base64
+- **URL:** `"https://example.com/image.jpg"`
+- **Max size:** 20 MB per image
+- **Formats:** JPEG, PNG, WEBP
+- **Limit:** up to 4 images for `standard`, up to 8 for `pro` and `v2`
+
+```json
+{
+  "prompt": "Combine these images into a collage",
+  "images": [
+    "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+    "https://example.com/image2.jpg",
+    "data:image/png;base64,iVBORw0KGgo..."
+  ]
+}
+```

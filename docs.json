@@ -1,0 +1,131 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Runblob.io",
+  "theme": "mint",
+  "favicon": "https://media.brand.dev/f7df2dc4-f3f1-44b4-adf9-83284464b56d.png",
+  "logo": {
+    "light": "https://media.brand.dev/bc0a5e58-7740-4361-88aa-b032f9404765.svg",
+    "dark": "https://media.brand.dev/bc0a5e58-7740-4361-88aa-b032f9404765.svg"
+  },
+  "colors": {
+    "primary": "#e4d9f4",
+    "light": "#0c1414"
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Get API Key",
+      "href": "https://runblob.io/signup"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "AI Models",
+            "pages": [
+              "models/veo3",
+              "models/kling",
+              "models/kling-photos",
+              "models/nano-banana",
+              "models/chatgpt-images"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/webhooks",
+              "guides/polling",
+              "guides/error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Veo3",
+            "pages": [
+              "api-reference/veo3/generate",
+              "api-reference/veo3/status",
+              "api-reference/veo3/webhooks",
+              "api-reference/veo3/errors",
+              "api-reference/veo3/examples"
+            ]
+          },
+          {
+            "group": "Kling AI Videos",
+            "pages": [
+              "api-reference/kling/generate",
+              "api-reference/kling/status",
+              "api-reference/kling/webhooks",
+              "api-reference/kling/errors",
+              "api-reference/kling/examples"
+            ]
+          },
+          {
+            "group": "Kling Photos",
+            "pages": [
+              "api-reference/kling/photo-generate",
+              "api-reference/kling/photo-status",
+              "api-reference/kling/photo-webhooks",
+              "api-reference/kling/photo-errors",
+              "api-reference/kling/photo-examples",
+              "api-reference/kling/o3-photo-generate",
+              "api-reference/kling/o3-photo-status",
+              "api-reference/kling/o3-photo-webhooks",
+              "api-reference/kling/o3-photo-errors",
+              "api-reference/kling/o3-photo-examples"
+            ]
+          },
+          {
+            "group": "Kling O-Series Videos",
+            "pages": [
+              "api-reference/kling/video-generate",
+              "api-reference/kling/video-status",
+              "api-reference/kling/video-webhooks",
+              "api-reference/kling/video-errors",
+              "api-reference/kling/video-examples",
+              "api-reference/kling/o3-video-generate",
+              "api-reference/kling/o3-video-status",
+              "api-reference/kling/o3-video-webhooks",
+              "api-reference/kling/o3-video-errors",
+              "api-reference/kling/o3-video-examples"
+            ]
+          },
+          {
+            "group": "ChatGPT Images",
+            "pages": [
+              "api-reference/chatgpt-images/generate",
+              "api-reference/chatgpt-images/status",
+              "api-reference/chatgpt-images/webhooks",
+              "api-reference/chatgpt-images/errors",
+              "api-reference/chatgpt-images/examples"
+            ]
+          },
+          {
+            "group": "Nano Banana",
+            "pages": [
+              "api-reference/nanobanana/generate",
+              "api-reference/nanobanana/status",
+              "api-reference/nanobanana/webhooks",
+              "api-reference/nanobanana/errors",
+              "api-reference/nanobanana/examples"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

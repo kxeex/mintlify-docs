@@ -1,0 +1,150 @@
+{
+  "projectType": "api-service",
+  "projectName": "Runblob",
+  "projectDescription": "A unified REST API giving developers access to 15+ AI video and image generation models — including Google Veo3, Kling AI, Nano Banana, and ChatGPT Image — through a single endpoint with pay-per-request pricing.",
+  "theme": "luma",
+  "primaryColor": "#e4d9f4",
+  "lightColor": "#0c1414",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "AI Models",
+            "pages": [
+              "models/veo3",
+              "models/kling",
+              "models/kling-photos",
+              "models/nano-banana",
+              "models/chatgpt-images"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/webhooks",
+              "guides/polling",
+              "guides/error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Veo3",
+            "pages": [
+              "api-reference/veo3/generate",
+              "api-reference/veo3/status",
+              "api-reference/veo3/webhooks",
+              "api-reference/veo3/errors",
+              "api-reference/veo3/examples"
+            ]
+          },
+          {
+            "group": "Kling AI Videos",
+            "pages": [
+              "api-reference/kling/generate",
+              "api-reference/kling/status",
+              "api-reference/kling/webhooks",
+              "api-reference/kling/errors",
+              "api-reference/kling/examples"
+            ]
+          },
+          {
+            "group": "Kling Photos",
+            "pages": [
+              "api-reference/kling/photo-generate",
+              "api-reference/kling/photo-status",
+              "api-reference/kling/photo-webhooks",
+              "api-reference/kling/photo-errors",
+              "api-reference/kling/photo-examples",
+              "api-reference/kling/o3-photo-generate",
+              "api-reference/kling/o3-photo-status",
+              "api-reference/kling/o3-photo-webhooks",
+              "api-reference/kling/o3-photo-errors",
+              "api-reference/kling/o3-photo-examples"
+            ]
+          },
+          {
+            "group": "Kling O-Series Videos",
+            "pages": [
+              "api-reference/kling/video-generate",
+              "api-reference/kling/video-status",
+              "api-reference/kling/video-webhooks",
+              "api-reference/kling/video-errors",
+              "api-reference/kling/video-examples",
+              "api-reference/kling/o3-video-generate",
+              "api-reference/kling/o3-video-status",
+              "api-reference/kling/o3-video-webhooks",
+              "api-reference/kling/o3-video-errors",
+              "api-reference/kling/o3-video-examples"
+            ]
+          },
+          {
+            "group": "ChatGPT Images",
+            "pages": [
+              "api-reference/chatgpt-images/generate",
+              "api-reference/chatgpt-images/status",
+              "api-reference/chatgpt-images/webhooks",
+              "api-reference/chatgpt-images/errors",
+              "api-reference/chatgpt-images/examples"
+            ]
+          },
+          {
+            "group": "Nano Banana",
+            "pages": [
+              "api-reference/nanobanana/generate",
+              "api-reference/nanobanana/status",
+              "api-reference/nanobanana/webhooks",
+              "api-reference/nanobanana/errors",
+              "api-reference/nanobanana/examples"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unified API endpoint for 15+ AI video and image generation models",
+    "Pay-per-request pricing with no subscriptions or minimums",
+    "Google Veo3 text-to-video, image-to-video, and frame-to-frame generation",
+    "Kling AI video generation with motion control and audio support",
+    "Kling O1/O3 photo and video generation",
+    "Nano Banana ultra-fast image generation (7-30 seconds)",
+    "ChatGPT Image 1.5 with reference-based generation",
+    "Webhook notifications for async generation completion",
+    "JWT Bearer token authentication",
+    "99.9% uptime with global CDN delivery",
+    "Card and cryptocurrency payment support"
+  ],
+  "publicApiSurface": [
+    "POST /v1/veo/generate",
+    "GET /v1/veo/generations/{generation_id}",
+    "POST /v1/kling/generate",
+    "GET /v1/kling/generations/{generation_id}",
+    "POST /v1/kling/photo/generate",
+    "GET /v1/kling/photo/generations/{generation_id}",
+    "POST /v1/kling/o3-photo/generate",
+    "GET /v1/kling/o3-photo/generations/{generation_id}",
+    "POST /v1/kling/video/generate",
+    "GET /v1/kling/video/generations/{generation_id}",
+    "POST /v1/kling/o3-video/generate",
+    "GET /v1/kling/o3-video/generations/{generation_id}",
+    "POST /v1/chatgpt-images/generate",
+    "GET /v1/chatgpt-images/generations/{task_uuid}",
+    "POST /v1/gemini/generate",
+    "GET /v1/gemini/generations/{task_uuid}"
+  ]
+}

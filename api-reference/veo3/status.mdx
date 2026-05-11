@@ -1,0 +1,172 @@
+---
+title: "GET /v1/veo/generations/{id} — Check Status"
+sidebarTitle: "Check Status"
+description: "Poll the status of a Veo3 generation task. Returns status values pending, processing, completed, or failed, plus the video URL when complete."
+---
+
+After you submit a generation request, call `GET /v1/veo/generations/{generation_id}` to check its progress. The endpoint returns the current status and, when generation is complete, a direct URL to the video file.
+
+## Request
+
+**Endpoint:** `GET https://platform.runblob.io/v1/veo/generations/{generation_id}`
+
+### Path parameter
+
+<ParamField path="generation_id" type="string" required>
+  The generation UUID returned by `POST /v1/veo/generate`.
+</ParamField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://platform.runblob.io/v1/veo/generations/ffd473d5-5bef-4e14-bf22-8d559be3c19f \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```python Python
+import requests, os
+
+generation_id = "ffd473d5-5bef-4e14-bf22-8d559be3c19f"
+
+response = requests.get(
+    f'https://platform.runblob.io/v1/veo/generations/{generation_id}',
+    headers={'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}'}
+)
+print(response.json())
+```
+
+</CodeGroup>
+
+## Response
+
+All status responses share the same shape. The fields that vary are `status`, `video_url`, `completed_at`, and `error`.
+
+### Status values
+
+<ResponseField name="pending" type="string">
+  The task is queued and waiting to be processed.
+</ResponseField>
+
+<ResponseField name="processing" type="string">
+  The video is actively being generated.
+</ResponseField>
+
+<ResponseField name="completed" type="string">
+  Generation finished successfully. The `video_url` field contains a direct download link.
+</ResponseField>
+
+<ResponseField name="failed" type="string">
+  Generation failed. Check the `error.message` field for the error code. See [Error Codes](/api-reference/veo3/errors) for the full list.
+</ResponseField>
+
+### Response fields
+
+<ResponseField name="generation_id" type="string">
+  UUID of the generation task.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current task status: `pending`, `processing`, `completed`, or `failed`.
+</ResponseField>
+
+<ResponseField name="prompt" type="string">
+  The original prompt submitted with the request.
+</ResponseField>
+
+<ResponseField name="video_url" type="string">
+  Direct download URL for the generated video. Present only when `status` is `"completed"`, otherwise `null`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp when the task was created.
+</ResponseField>
+
+<ResponseField name="completed_at" type="string">
+  ISO 8601 timestamp when the task finished. `null` while still pending or processing.
+</ResponseField>
+
+<ResponseField name="seed" type="number">
+  Seed used for the generation.
+</ResponseField>
+
+<ResponseField name="error" type="object">
+  Error details when `status` is `"failed"`. Contains a `message` field with the error code and a `details` object. `null` on success.
+</ResponseField>
+
+## Response examples
+
+<Tabs>
+  <Tab title="Completed">
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "completed",
+  "prompt": "A cat playing with a ball in a sunny room",
+  "video_url": "https://your-video.mp4",
+  "created_at": "2025-12-06T21:43:03.374000",
+  "completed_at": "2025-12-06T21:44:06.143000",
+  "seed": 319790131,
+  "error": null
+}
+```
+
+  </Tab>
+  <Tab title="Failed">
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "failed",
+  "prompt": "A cat playing with a ball in a sunny room",
+  "video_url": null,
+  "created_at": "2025-12-06T21:43:03.374000",
+  "completed_at": "2025-12-06T21:44:06.143000",
+  "seed": 319790131,
+  "error": {
+    "message": "UNSAFE_CONTENT",
+    "details": {}
+  }
+}
+```
+
+  </Tab>
+  <Tab title="Processing">
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "processing",
+  "prompt": "A cat playing with a ball in a sunny room",
+  "video_url": null,
+  "created_at": "2025-12-06T21:43:03.374000",
+  "completed_at": null,
+  "seed": 319790131,
+  "error": null
+}
+```
+
+  </Tab>
+  <Tab title="Pending">
+
+```json
+{
+  "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "pending",
+  "prompt": "A cat playing with a ball in a sunny room",
+  "video_url": null,
+  "created_at": "2025-12-06T21:43:03.374000",
+  "completed_at": null,
+  "seed": 319790131,
+  "error": null
+}
+```
+
+  </Tab>
+</Tabs>
+
+<Note>
+  Tasks time out after 10 minutes. If a task times out, the `status` becomes `"failed"` with `error.message` set to `"TIMEOUT"`, and your credits are automatically refunded.
+</Note>

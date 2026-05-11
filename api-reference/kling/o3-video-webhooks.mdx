@@ -1,0 +1,163 @@
+---
+title: "Kling O3 Video Webhook Notifications"
+sidebarTitle: "Webhooks"
+description: "Receive instant POST notifications when Kling O3 video generation completes or fails. Set callback_url on your generate request to avoid polling."
+---
+
+Webhooks let Runblob notify your server the moment a Kling O3 video generation task completes, fails, or times out — no polling required. Pass a `callback_url` in your generate request, and Runblob will POST the result to your endpoint.
+
+## Setup
+
+<Steps>
+  <Step title="Create a webhook endpoint">
+    Set up an HTTPS endpoint that accepts POST requests and returns `200` immediately.
+
+    ```python
+    from flask import Flask, request, jsonify
+
+    app = Flask(__name__)
+
+    @app.route('/webhook/o3-video', methods=['POST'])
+    def handle_webhook():
+        data = request.json
+
+        if data['status'] == 'completed':
+            print(f"Video ready: {data['video_url']}")
+        else:
+            print(f"Generation failed: {data['message']}")
+
+        return jsonify({'status': 'received'}), 200
+    ```
+  </Step>
+  <Step title="Add your webhook URL to the generate request">
+    ```bash
+    curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "Dragon flying over mountains",
+        "duration": "10",
+        "model": "kling_o3_pro",
+        "callback_url": "https://your-app.com/webhook/o3-video"
+      }'
+    ```
+  </Step>
+  <Step title="Handle incoming notifications">
+    Your endpoint receives a POST request as soon as generation completes, fails, or times out.
+  </Step>
+</Steps>
+
+## Payload structure
+
+<Tabs>
+  <Tab title="Completed">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "video_url": "https://cdn.example.com/videos/550e8400.mp4",
+      "model": "kling-o3-video-10s-pro",
+      "message": null
+    }
+    ```
+
+    <ResponseField name="status" type="string">Always `"completed"` for successful generations.</ResponseField>
+    <ResponseField name="generation_id" type="string">UUID of the completed task.</ResponseField>
+    <ResponseField name="video_url" type="string">Direct download URL for the generated video.</ResponseField>
+    <ResponseField name="model" type="string">Model configuration used (e.g., `kling-o3-video-10s-pro`).</ResponseField>
+    <ResponseField name="message" type="null">Always `null` for successful generations.</ResponseField>
+  </Tab>
+  <Tab title="Failed">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro",
+      "message": "CONTENT_POLICY_VIOLATION"
+    }
+    ```
+
+    <ResponseField name="status" type="string">Always `"failed"` for failed generations.</ResponseField>
+    <ResponseField name="message" type="string">Machine-readable error code. See [Error Codes](/api-reference/kling/o3-video-errors).</ResponseField>
+    <ResponseField name="video_url" type="null">Always `null` for failed tasks.</ResponseField>
+  </Tab>
+  <Tab title="Timeout">
+    ```json
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro",
+      "message": "TIMEOUT"
+    }
+    ```
+
+    Credits are automatically refunded for timed-out tasks.
+  </Tab>
+</Tabs>
+
+## Reliability
+
+- **Retries:** Up to 5 attempts with 30-second intervals
+- **Request timeout:** 30 seconds per webhook request; 10-second connection timeout
+- **HTTPS required:** All webhook URLs must use HTTPS
+
+<Warning>
+  Always return a `200` status code immediately. Process the video asynchronously to avoid webhook timeouts.
+</Warning>
+
+## Example implementations
+
+<CodeGroup>
+```python Flask
+from flask import Flask, request, jsonify
+import logging
+
+app = Flask(__name__)
+logging.basicConfig(level=logging.INFO)
+
+@app.route('/webhook/o3-video', methods=['POST'])
+def o3_video_webhook():
+    try:
+        data = request.json
+        generation_id = data.get('generation_id')
+
+        if data.get('status') == 'completed':
+            video_url = data.get('video_url')
+            model = data.get('model')
+            logging.info(f"Video ready for {generation_id}: {video_url} ({model})")
+            process_video(generation_id, video_url, model)
+        else:
+            error_code = data.get('message')
+            logging.error(f"Generation failed for {generation_id}: {error_code}")
+            handle_failure(generation_id, error_code)
+
+        return jsonify({'status': 'received'}), 200
+    except Exception as e:
+        logging.error(f"Webhook error: {str(e)}")
+        return jsonify({'error': 'Internal error'}), 500
+```
+
+```javascript Express.js
+const express = require('express');
+const app = express();
+app.use(express.json());
+
+app.post('/webhook/o3-video', (req, res) => {
+  const { generation_id, status, video_url, model, message } = req.body;
+
+  // Acknowledge immediately
+  res.status(200).json({ status: 'received' });
+
+  // Process asynchronously
+  if (status === 'completed') {
+    console.log(`Video ready for ${generation_id}: ${video_url} (${model})`);
+    processVideo(generation_id, video_url, model);
+  } else {
+    console.error(`Generation failed for ${generation_id}: ${message}`);
+    handleError(generation_id, message);
+  }
+});
+```
+</CodeGroup>

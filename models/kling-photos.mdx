@@ -1,0 +1,127 @@
+---
+title: "Kling AI Photo Generation: O1 and O3"
+description: "Generate images with Kling O1 (1K/2K) and Kling O3 (up to 4K) via Runblob. Supports reference-based generation, multiple aspect ratios, and multi-shot output."
+---
+
+Runblob offers two Kling photo generation endpoints: Kling O1, the original high-quality image model, and Kling O3, the advanced model with 4K resolution and expanded reference support. Both are accessed with a single API key and return results in 1–3 minutes.
+
+## Quick comparison
+
+| Feature | Kling O1 | Kling O3 |
+|---|---|---|
+| Endpoint | `POST /v1/kling/o1-photo/generate` | `POST /v1/kling/o3-photo/generate` |
+| Resolution | 1K, 2K | 1K, 2K, 4K |
+| Default resolution | 2K | 4K |
+| Reference images | Up to 5 | Up to 10 |
+| Aspect ratios | 8 options | 9 options (includes `auto`) |
+| Multi-shot support | No | Yes (experimental) |
+| Generation time | 1–2 minutes | 1–3 minutes |
+| Price | $0.029/image | Varies by resolution |
+
+## Kling O1 Photo
+
+Kling O1 produces high-quality 1K or 2K images from text prompts, with optional reference images to guide the output. It supports 8 aspect ratios and accepts up to 5 reference images per request.
+
+**Endpoint:** `POST /v1/kling/o1-photo/generate`  
+**Base URL:** `https://platform.runblob.io`
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `prompt` | string | — | **Required.** Text description of the image (1–2500 characters) |
+| `img_resolution` | string | `"2k"` | Image resolution: `"1k"` or `"2k"` |
+| `aspect_ratio` | string | `"1:1"` | `"9:16"`, `"2:3"`, `"3:4"`, `"1:1"`, `"4:3"`, `"3:2"`, `"16:9"`, `"21:9"` |
+| `images_url` | array | — | Up to 5 image URLs for reference-based generation |
+| `images_base64` | array | — | Up to 5 base64-encoded images for reference-based generation |
+| `callback_url` | string | — | Webhook URL for completion notifications |
+
+### Example request
+
+```bash
+curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
+    "img_resolution": "2k",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Response
+
+```json
+{
+  "generation_id": "photo-550e8400-e29b-41d4-a716",
+  "status": "pending",
+  "price": "0.0290"
+}
+```
+
+Use the `generation_id` to check status: `GET /v1/kling/o1-photo/generations/{generation_id}`
+
+---
+
+## Kling O3 Photo
+
+Kling O3 is the advanced photo model with support for 4K resolution, up to 10 reference images, automatic aspect ratio detection, and multi-shot generation. It is the recommended model for professional-quality output.
+
+**Endpoint:** `POST /v1/kling/o3-photo/generate`  
+**Base URL:** `https://platform.runblob.io`
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `prompt` | string | — | **Required.** Text description of the image (1–2500 characters) |
+| `img_resolution` | string | `"4k"` | Image resolution: `"1k"`, `"2k"`, or `"4k"` |
+| `aspect_ratio` | string | `"1:1"` | `"1:1"`, `"auto"`, `"9:16"`, `"2:3"`, `"3:4"`, `"4:3"`, `"3:2"`, `"16:9"`, `"21:9"` |
+| `images_url` | array | — | Up to 10 image URLs for reference-based generation |
+| `images_base64` | array | — | Up to 10 base64-encoded images for reference-based generation |
+| `prefer_multi_shots` | boolean | `false` | Generate multiple variations in a single image (experimental) |
+| `callback_url` | string | — | Webhook URL for completion notifications |
+
+<Warning>
+  Provide either `images_url` **or** `images_base64` — not both. The combined total must not exceed 10 images. Maximum 10 MB per image. Supported formats: JPEG, PNG, WEBP.
+</Warning>
+
+### Example request
+
+```bash
+curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
+    "img_resolution": "4k",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Response
+
+```json
+{
+  "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "pending",
+  "price": "0.0500"
+}
+```
+
+Use the `generation_id` to check status: `GET /v1/kling/o3-photo/generations/{generation_id}`
+
+<Tip>
+  Multi-shot generation (`prefer_multi_shots: true`) works best with prompts like "character design sheet" or "product from different angles", and produces the clearest results with 16:9 or 21:9 aspect ratios.
+</Tip>
+
+## Full API references
+
+<CardGroup cols={2}>
+  <Card title="Kling O1 Photo API reference" href="/api-reference/kling/photo-generate">
+    Endpoint docs, status polling, webhooks, and error codes for Kling O1 Photo.
+  </Card>
+  <Card title="Kling O3 Photo API reference" href="/api-reference/kling/o3-photo-generate">
+    Endpoint docs, status polling, webhooks, and error codes for Kling O3 Photo.
+  </Card>
+</CardGroup>
