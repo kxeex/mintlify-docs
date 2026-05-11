@@ -1,0 +1,120 @@
+---
+title: "Проверка статуса видео Kling AI | Runblob API"
+sidebarTitle: "Статус"
+description: "Опрашивайте GET /v1/kling/generations/{id}, чтобы отслеживать прогресс генерации видео Kling AI и получать финальный MP4 при завершении."
+---
+
+## GET /v1/kling/generations/\{generation_id\}
+
+Получите текущий статус задачи генерации видео.
+
+<ParamField path="generation_id" type="string" required>
+  UUID генерации, возвращённый из эндпоинта generate
+</ParamField>
+
+<Accordion title="Значения статуса">
+  <ResponseField name="pending" type="string">
+    Задача в очереди и ждёт обработки
+  </ResponseField>
+
+  <ResponseField name="processing" type="string">
+    Видео генерируется
+  </ResponseField>
+
+  <ResponseField name="completed" type="string">
+    Генерация завершена успешно
+  </ResponseField>
+
+  <ResponseField name="failed" type="string">
+    Генерация завершилась с ошибкой
+  </ResponseField>
+</Accordion>
+
+<CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/kling/generations/550e8400-e29b-41d4 \
+    -H "Authorization: Bearer YOUR_API_KEY"
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  response = requests.get(
+      "https://platform.runblob.io/v1/kling/generations/550e8400-e29b-41d4",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
+  ```
+
+  ```python Python with Polling theme={null}
+  import requests
+  import time
+
+  generation_id = "550e8400-e29b-41d4-a716-446655440000"
+
+  while True:
+      response = requests.get(
+          f"https://platform.runblob.io/v1/kling/generations/{generation_id}",
+          headers={"Authorization": "Bearer YOUR_API_KEY"}
+      )
+      result = response.json()
+      
+      if result["status"] == "completed":
+          print(f"Video ready: {result['video_url']}")
+          break
+      elif result["status"] == "failed":
+          print(f"Generation failed")
+          break
+      
+      print(f"Status: {result['status']}")
+      time.sleep(10)
+  ```
+</CodeGroup>
+
+<Tabs>
+  <Tab title="Completed">
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "prompt": "A golden retriever running through a sunflower field",
+      "video_url": "https://cdn.runblob.io/videos/550e8400.mp4",
+      "created_at": "2025-11-22T10:30:00Z",
+      "completed_at": "2025-11-22T10:32:15Z",
+      "version": "2.5",
+      "duration": "5"
+    }
+    ```
+  </Tab>
+
+  <Tab title="Failed">
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "prompt": "A golden retriever running through a sunflower field",
+      "video_url": null,
+      "created_at": "2025-11-22T10:30:00Z",
+      "completed_at": "2025-11-22T10:31:00Z",
+      "version": "2.5",
+      "duration": "5"
+    }
+    ```
+  </Tab>
+
+  <Tab title="Processing">
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "processing",
+      "prompt": "A golden retriever running through a sunflower field",
+      "created_at": "2025-11-22T10:30:00Z",
+      "version": "2.5",
+      "duration": "5"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Генерация обычно занимает 2–5 минут. Интервал polling — 5–10 секунд.
+</Warning>

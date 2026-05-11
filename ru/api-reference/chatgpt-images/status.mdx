@@ -1,0 +1,114 @@
+---
+title: "Проверка статуса ChatGPT Image 2 | Runblob API"
+sidebarTitle: "Статус"
+description: "Опрашивайте GET /v1/chatgpt-images/generations/{task_uuid}, чтобы отслеживать задачи ChatGPT Image 2 и получать финальные URL изображений."
+---
+
+## GET /v1/chatgpt-images/generations/\{task_uuid\}
+
+Получите текущий статус задачи генерации изображения.
+
+<ParamField path="task_uuid" type="string" required>
+  Task UUID, возвращённый из эндпоинта generate
+</ParamField>
+
+<Accordion title="Значения статуса">
+  <ResponseField name="pending" type="string">
+    Задача в очереди и ждёт обработки
+  </ResponseField>
+
+  <ResponseField name="processing" type="string">
+    Изображение генерируется
+  </ResponseField>
+
+  <ResponseField name="completed" type="string">
+    Генерация завершена успешно
+  </ResponseField>
+
+  <ResponseField name="failed" type="string">
+    Генерация завершилась с ошибкой
+  </ResponseField>
+</Accordion>
+
+<CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/chatgpt-images/generations/dc62d83d-1953-4bca-8554-222679a7a4a9 -H "Authorization: Bearer YOUR_API_KEY"
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  response = requests.get(
+      "https://platform.runblob.io/v1/chatgpt-images/generations/dc62d83d-1953-4bca-8554-222679a7a4a9",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
+  ```
+
+  ```javascript JavaScript theme={null}
+  const response = await fetch(
+    'https://platform.runblob.io/v1/chatgpt-images/generations/dc62d83d-1953-4bca-8554-222679a7a4a9',
+    {
+      headers: {
+        'Authorization': 'Bearer YOUR_API_KEY'
+      }
+    }
+  );
+
+  const data = await response.json();
+  console.log(data);
+  ```
+</CodeGroup>
+
+<Tabs>
+  <Tab title="Completed">
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "completed",
+      "prompt": "cat and dog",
+      "result_image_url": "https://cdn.example.com/images/dc62d83d.png",
+      "message": null
+    }
+    ```
+  </Tab>
+
+  <Tab title="Failed">
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "failed",
+      "prompt": "cat and dog",
+      "result_image_url": null,
+      "message": "OPENAI_DECLINED"
+    }
+    ```
+  </Tab>
+
+  <Tab title="Processing">
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "processing",
+      "prompt": "cat and dog",
+      "result_image_url": null,
+      "message": null
+    }
+    ```
+  </Tab>
+
+  <Tab title="Pending">
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "pending",
+      "prompt": "cat and dog",
+      "result_image_url": null,
+      "message": null
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Задачи прерываются по таймауту через определённое время. Неудачные задачи возвращают конкретный код ошибки в поле `message`.
+</Warning>

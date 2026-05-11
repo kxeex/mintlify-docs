@@ -1,0 +1,141 @@
+---
+title: "Runblob API — единый API для AI-видео и изображений"
+description: "Один REST API и один ключ для генерации AI-видео и изображений через Veo3, Kling, Nano Banana и ChatGPT Image. Оплата за запрос, без подписки."
+---
+
+## Превращайте идеи в видео
+
+RunBlob делает создание видео простым. Опишите, что вам нужно, и наш AI сгенерирует профессиональное видео за несколько минут, используя передовые модели.
+
+<CardGroup cols={3}>
+  <Card title="Быстрый старт" icon="rocket" href="/ru/quickstart">
+    Получите первое видео за 3 шага
+  </Card>
+
+  <Card title="Авторизация" icon="shield" href="/ru/api-reference/authentication">
+    Руководство по безопасному доступу к API
+  </Card>
+
+  <Card title="Примеры" icon="lightbulb" href="/ru/api-reference/veo3/examples">
+    Готовые к использованию фрагменты кода
+  </Card>
+</CardGroup>
+
+## AI-модели
+
+Выберите модель, подходящую для вашей задачи:
+
+<CardGroup cols={2}>
+  <Card title="Google Veo3" icon="video" href="/ru/api-reference/veo3/generate">
+    **Профессиональная генерация видео**
+
+    * Высококачественное text-to-video
+    * Анимация image-to-video
+    * Переходы frame-to-frame
+    * Генерация по референсам
+    * Время генерации: 1–10 минут
+  </Card>
+
+  <Card title="Kling AI" icon="film" href="/ru/api-reference/kling/generate">
+    **Быстрая и креативная генерация**
+
+    * Несколько версий модели (1.6, 2.1, 2.5 Turbo, 2.6 NEW)
+    * Kling 2.6: Pro-качество со звуком
+    * Text-to-video и image-to-video
+    * Поддержка negative prompts
+    * Время генерации: 2–5 минут
+  </Card>
+
+  <Card title="Kling O1 Photo" icon="image" href="/ru/api-reference/kling/photo-generate">
+    **Генерация изображений AI**
+
+    * Высокое качество (1K/2K)
+    * Поддержка до 5 референсных изображений
+    * 8 вариантов соотношения сторон
+    * Быстрая генерация (1–2 минуты)
+    * \$0.029 за изображение
+  </Card>
+
+  <Card title="Kling O3 Photo" icon="sparkles" href="/ru/api-reference/kling/o3-photo-generate">
+    **Продвинутая генерация изображений (NEW)**
+
+    * Сверхвысокое качество (1K/2K/4K)
+    * Автоопределение соотношения сторон
+    * Поддержка multi-shot генерации
+    * Генерация по референсам
+    * Быстрая генерация (1–3 минуты)
+  </Card>
+
+  <Card title="Kling O1 Video" icon="video" href="/ru/api-reference/kling/video-generate">
+    **Продвинутая генерация видео**
+
+    * Text-to-video и image-to-video (до 5 изображений)
+    * Гибкая длительность (3–10 секунд)
+    * 3 соотношения сторон (16:9, 9:16, 1:1)
+    * Опциональная поддержка звука
+    * Время генерации: 1–10 минут
+  </Card>
+
+  <Card title="Kling O3 Video" icon="wand-sparkles" href="/ru/api-reference/kling/o3-video-generate">
+    **Kling 3.0-omni Video (NEW)**
+
+    * Режимы Standard (720p) и Pro (1080p)
+    * Длительности 5/10/15 секунд
+    * Text-to-video и image-to-video (до 5 изображений)
+    * Время генерации: 2–10 минут
+  </Card>
+
+  <Card title="ChatGPT Image 2" icon="image" href="/ru/api-reference/chatgpt-images/generate">
+    **Генерация изображений от OpenAI**
+
+    * Высококачественное text-to-image
+    * До 4 референсных изображений
+    * Несколько форматов ввода (URL, Base64)
+    * Быстрая генерация (1–3 минуты)
+    * Качество от OpenAI
+  </Card>
+</CardGroup>
+
+## Как это работает
+
+<Steps>
+  <Step title="Авторизуйтесь">
+    Получите API-ключ и начните отправлять запросы
+  </Step>
+
+  <Step title="Сгенерируйте">
+    Отправьте текстовый промпт для создания видео
+  </Step>
+
+  <Step title="Скачайте">
+    Получите готовое видео за несколько минут
+  </Step>
+</Steps>
+
+## Ключевые возможности
+
+<AccordionGroup>
+  <Accordion icon="video" title="Несколько AI-моделей">
+    Выбирайте между Google Veo3, Kling AI и Sora 2 под свои задачи
+  </Accordion>
+
+  <Accordion icon="clock" title="Быстрая генерация">
+    Видео готово за 2–15 минут в зависимости от модели и настроек
+  </Accordion>
+
+  <Accordion icon="webhook" title="Уведомления в реальном времени">
+    Мгновенные оповещения через webhooks по готовности видео
+  </Accordion>
+
+  <Accordion icon="shield" title="Готов к продакшену">
+    Надёжный API с полной обработкой ошибок и JWT-авторизацией
+  </Accordion>
+
+  <Accordion icon="sliders" title="Тонкая настройка">
+    Управляйте результатом через negative prompts, CFG scale, seed, ориентацию и соотношения сторон
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  **Готовы начать?** Сгенерируйте первое видео по [руководству быстрого старта](/ru/quickstart) или изучите API: [Veo3](/ru/api-reference/veo3/generate), [Kling AI Videos](/ru/api-reference/kling/generate), [Kling O1 Videos](/ru/api-reference/kling/video-generate), [Kling O3 Videos](/ru/api-reference/kling/o3-video-generate), [Kling O1 Photos](/ru/api-reference/kling/photo-generate), [Kling O3 Photos](/ru/api-reference/kling/o3-photo-generate).
+</Note>

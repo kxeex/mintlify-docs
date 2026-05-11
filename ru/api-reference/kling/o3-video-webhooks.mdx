@@ -1,0 +1,396 @@
+---
+title: "Webhooks Kling O3 Video | Runblob API"
+sidebarTitle: "Webhooks"
+description: "Подпишитесь на webhooks Kling 3.0-omni для мгновенных колбэков при завершении, ошибке или таймауте. Откажитесь от polling, ускорьте пайплайны."
+---
+
+<Info>
+  Webhooks доставляют события завершения, ошибки и таймаута прямо на ваш эндпоинт — без polling.
+</Info>
+
+## Руководство по настройке
+
+<Steps>
+  <Step title="Создайте webhook-эндпоинт">
+    Поднимите HTTPS-эндпоинт, принимающий POST-запросы.
+
+    ```python theme={null}
+    from flask import Flask, request, jsonify
+
+    app = Flask(__name__)
+
+    @app.route('/webhook/o3-video', methods=['POST'])
+    def handle_webhook():
+        data = request.json
+        
+        if data['status'] == 'completed':
+            print(f"Video ready: {data['video_url']}")
+            # Process the completed video
+        else:
+            print(f"Generation failed: {data['message']}")
+            # Handle the error
+            
+        return jsonify({'status': 'received'}), 200
+    ```
+  </Step>
+
+  <Step title="Передайте URL webhook">
+    Укажите URL вашего webhook при создании задачи.
+
+    ```bash theme={null}
+    curl -X POST https://platform.runblob.io/v1/kling/o3-video/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "Dragon flying over mountains",
+        "duration": "10",
+        "mode": "pro",
+        "callback_url": "https://your-app.com/webhook/o3-video"
+      }'
+    ```
+  </Step>
+
+  <Step title="Обработайте уведомления">
+    Ваш эндпоинт получит мгновенное уведомление по готовности задачи.
+  </Step>
+</Steps>
+
+## Структура payload
+
+<Tabs>
+  <Tab title="Success">
+    Отправляется при успешной генерации.
+
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "video_url": "https://cdn.example.com/videos/550e8400.mp4",
+      "model": "kling-o3-video-10s-pro",
+      "message": null
+    }
+    ```
+
+    <ResponseField name="status" type="string">
+      Всегда `"completed"` при успехе
+    </ResponseField>
+
+    <ResponseField name="generation_id" type="string">
+      UUID завершённой задачи
+    </ResponseField>
+
+    <ResponseField name="video_url" type="string">
+      Прямая ссылка для скачивания видео
+    </ResponseField>
+
+    <ResponseField name="model" type="string">
+      Использованная конфигурация модели (например, `kling-o3-video-10s-pro`)
+    </ResponseField>
+
+    <ResponseField name="message" type="null">
+      Всегда `null` при успехе
+    </ResponseField>
+  </Tab>
+
+  <Tab title="Failed">
+    Отправляется при ошибке генерации с конкретным кодом.
+
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro",
+      "message": "CONTENT_POLICY_VIOLATION"
+    }
+    ```
+
+    <ResponseField name="status" type="string">
+      Всегда `"failed"` при ошибке
+    </ResponseField>
+
+    <ResponseField name="message" type="string">
+      Машиночитаемый код ошибки (см. [Коды ошибок](/ru/api-reference/kling/o3-video-errors))
+    </ResponseField>
+
+    <ResponseField name="video_url" type="null">
+      Всегда `null` при неудачной задаче
+    </ResponseField>
+  </Tab>
+
+  <Tab title="Timeout">
+    Отправляется при превышении лимита в 15 минут.
+
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "video_url": null,
+      "model": "kling-o3-video-10s-pro",
+      "message": "TIMEOUT"
+    }
+    ```
+
+    <Note>
+      Кредиты автоматически возвращаются при таймауте.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Коды ошибок
+
+Типичные коды, приходящие через webhooks:
+
+| Код                        | Описание                            | Действие                |
+| -------------------------- | ----------------------------------- | ----------------------- |
+| `CONTENT_POLICY_VIOLATION` | Контент нарушает правила            | Измените промпт         |
+| `IMAGE_INACCESSIBLE`       | URL изображения вернул 404/403      | Проверьте URL           |
+| `INVALID_IMAGE`            | Формат изображения невалиден        | Используйте JPEG/PNG    |
+| `TIMEOUT`                  | Генерация превысила 15 минут        | Кредиты возвращены      |
+| `TASK_FAILED`              | Общая системная ошибка              | Кредиты возвращены, повтор |
+| `MAINTENANCE`              | Сервис временно недоступен          | Повторите позже         |
+
+<Info>
+  Полный справочник ошибок: [Коды ошибок](/ru/api-reference/kling/o3-video-errors)
+</Info>
+
+## Возможности надёжности
+
+<AccordionGroup>
+  <Accordion icon="repeat" title="Автоматические повторы">
+    **Политика повторов:** до 5 попыток с интервалом 30 секунд
+
+    **Стратегия задержки:** линейная
+
+    **Обработка отказа:** после 5 попыток webhook помечается как failed
+  </Accordion>
+
+  <Accordion icon="clock" title="Тайм-ауты">
+    **Тайм-аут запроса:** 30 секунд
+
+    **Тайм-аут соединения:** 10 секунд
+
+    **Рекомендация:** быстро отвечайте кодом 200, обрабатывайте асинхронно
+  </Accordion>
+
+  <Accordion icon="shield-check" title="Безопасность">
+    **HTTPS обязателен:** URL webhook должен использовать HTTPS
+
+    **IP allowlist:** рассмотрите ограничение по IP RunBlob
+
+    **Валидация:** всегда проверяйте generation\_id
+  </Accordion>
+</AccordionGroup>
+
+## Примеры реализации
+
+<CodeGroup>
+  ```python Flask theme={null}
+  from flask import Flask, request, jsonify
+  import logging
+
+  app = Flask(__name__)
+  logging.basicConfig(level=logging.INFO)
+
+  @app.route('/webhook/o3-video', methods=['POST'])
+  def o3_video_webhook():
+      try:
+          data = request.json
+          generation_id = data.get('generation_id')
+          
+          if data.get('status') == 'completed':
+              video_url = data.get('video_url')
+              model = data.get('model')
+              logging.info(f"Video ready for {generation_id}: {video_url} ({model})")
+              
+              # Process successful generation
+              process_video(generation_id, video_url, model)
+          else:
+              error_code = data.get('message')
+              logging.error(f"Generation failed for {generation_id}: {error_code}")
+              
+              # Handle failure
+              handle_failure(generation_id, error_code)
+          
+          return jsonify({'status': 'received'}), 200
+      except Exception as e:
+          logging.error(f"Webhook error: {str(e)}")
+          return jsonify({'error': 'Internal error'}), 500
+
+  def process_video(generation_id, video_url, model):
+      """Process completed video - download, store, notify user"""
+      # Download video to your storage
+      # Update database
+      # Notify user via email/push notification
+      pass
+
+  def handle_failure(generation_id, error_code):
+      """Handle failed generation - log, refund, notify"""
+      # Log error for analytics
+      # Update database with failure reason
+      # Notify user of failure
+      pass
+
+  if __name__ == '__main__':
+      app.run(port=3000)
+  ```
+
+  ```javascript Express.js theme={null}
+  const express = require('express');
+  const app = express();
+
+  app.use(express.json());
+
+  app.post('/webhook/o3-video', async (req, res) => {
+    try {
+      const { status, generation_id, video_url, model, message } = req.body;
+      
+      if (status === 'completed') {
+        console.log(`Video ready for ${generation_id}: ${video_url} (${model})`);
+        
+        // Process successful generation
+        await processVideo(generation_id, video_url, model);
+      } else {
+        console.error(`Generation failed for ${generation_id}: ${message}`);
+        
+        // Handle failure
+        await handleFailure(generation_id, message);
+      }
+      
+      res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
+
+  async function processVideo(generationId, videoUrl, model) {
+    // Download video to your storage
+    // Update database
+    // Notify user via WebSocket/SSE
+  }
+
+  async function handleFailure(generationId, errorCode) {
+    // Log error for analytics
+    // Update database with failure reason
+    // Notify user of failure
+  }
+
+  app.listen(3000, () => {
+    console.log('Webhook server running on port 3000');
+  });
+  ```
+
+  ```typescript TypeScript + Next.js theme={null}
+  import { NextApiRequest, NextApiResponse } from 'next';
+
+  interface WebhookPayload {
+    generation_id: string;
+    status: 'completed' | 'failed';
+    video_url: string | null;
+    model: string;
+    message: string | null;
+  }
+
+  export default async function handler(
+    req: NextApiRequest,
+    res: NextApiResponse
+  ) {
+    if (req.method !== 'POST') {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    try {
+      const payload: WebhookPayload = req.body;
+      
+      if (payload.status === 'completed') {
+        console.log(`Video ready: ${payload.video_url}`);
+        
+        // Process the completed video
+        await processVideo(payload);
+      } else {
+        console.error(`Generation failed: ${payload.message}`);
+        
+        // Handle failure
+        await handleFailure(payload);
+      }
+      
+      return res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      return res.status(500).json({ error: 'Internal error' });
+    }
+  }
+
+  async function processVideo(payload: WebhookPayload) {
+    // Download and store video
+    // Update database
+    // Notify user
+  }
+
+  async function handleFailure(payload: WebhookPayload) {
+    // Log error
+    // Update database
+    // Notify user
+  }
+  ```
+</CodeGroup>
+
+## Лучшие практики
+
+<AccordionGroup>
+  <Accordion icon="bolt" title="Отвечайте быстро">
+    Всегда сразу возвращайте `200 OK`. Тяжёлую обработку делайте асинхронно:
+
+    ```javascript theme={null}
+    app.post('/webhook', async (req, res) => {
+      // Acknowledge receipt immediately
+      res.status(200).json({ status: 'received' });
+      
+      // Process asynchronously
+      processWebhookAsync(req.body).catch(console.error);
+    });
+    ```
+  </Accordion>
+
+  <Accordion icon="database" title="Сохраняйте generation IDs">
+    Храните ID генераций в базе, чтобы избежать повторной обработки:
+
+    ```python theme={null}
+    def handle_webhook(data):
+        generation_id = data['generation_id']
+        
+        # Check if already processed
+        if db.is_processed(generation_id):
+            return  # Skip duplicate
+        
+        # Mark as processed
+        db.mark_processed(generation_id)
+        
+        # Process the video
+        process_video(data)
+    ```
+  </Accordion>
+
+  <Accordion icon="shield" title="Валидируйте payload">
+    Всегда проверяйте payload перед обработкой:
+
+    ```javascript theme={null}
+    function validateWebhook(payload) {
+      if (!payload.generation_id || !payload.status) {
+        throw new Error('Invalid webhook payload');
+      }
+      
+      if (payload.status === 'completed' && !payload.video_url) {
+        throw new Error('Missing video_url for completed generation');
+      }
+      
+      return true;
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  **Важно:** всегда быстро возвращайте код 200, чтобы подтвердить получение. Тяжёлую обработку выполняйте асинхронно.
+</Warning>

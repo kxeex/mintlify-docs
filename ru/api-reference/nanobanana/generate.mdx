@@ -1,0 +1,206 @@
+---
+title: "Генерация изображения через Nano Banana API (Gemini) | Runblob"
+sidebarTitle: "Генерация"
+description: "Создавайте AI-изображения через Nano Banana Standard, Pro и V2 (Nano Banana 2). POST /v1/gemini/generate — text-to-image и редактирование на базе Gemini."
+---
+
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
+
+## POST /v1/gemini/generate
+
+Создаёт асинхронную задачу Nano Banana (Gemini Image Generation). Поддерживает text-to-image, редактирование изображений и multi-image композицию для моделей Standard, Pro и V2.
+
+### Доступные модели
+
+| Модель            | Значение   | Варианты качества      | Макс. изображений | Описание                              |
+| ----------------- | ---------- | ---------------------- | ----------------- | ------------------------------------- |
+| Standard          | `standard` | только `standard`      | 4                 | Быстрая генерация на Gemini 2.5 Flash |
+| Pro               | `pro`      | `standard`, `2k`, `4k` | 8                 | Высокое качество на Gemini 3.0 Pro    |
+| **Nano Banana 2** | `v2`       | `standard`, `2k`, `4k` | 8                 | Следующее поколение на Gemini 3.1 Flash |
+
+<ParamField path="prompt" type="string" required>
+  Текстовое описание изображения (1–4000 символов)
+</ParamField>
+
+<ParamField path="model" type="string" default="standard">
+  Версия модели: `"standard"`, `"pro"` или `"v2"`
+</ParamField>
+
+<ParamField path="quality" type="string" default="standard">
+  Качество (для моделей `pro` и `v2`): `"standard"`, `"2k"` или `"4k"`
+</ParamField>
+
+<ParamField path="aspect_ratio" type="string" default="auto">
+  Соотношение сторон. Варианты:
+
+  * `"auto"` — автоматически
+  * **Ландшафт:** `"21:9"`, `"16:9"`, `"4:3"`, `"3:2"`
+  * **Квадрат:** `"1:1"`
+  * **Портрет:** `"9:16"`, `"3:4"`, `"2:3"`
+  * **Гибкие:** `"5:4"`, `"4:5"`
+</ParamField>
+
+<ParamField path="temperature" type="number" default="0.7">
+  Уровень креативности от 0 до 1. Выше — креативнее результат.
+</ParamField>
+
+<ParamField path="images" type="array">
+  Массив входных изображений (Base64 или URL) для редактирования/трансформации. До 4 для `standard`, до 8 для `pro` и `v2`.
+</ParamField>
+
+<ParamField path="callback_url" type="string">
+  URL webhook для уведомлений о готовности
+</ParamField>
+
+<CodeGroup>
+  ```bash Text-to-Image theme={null}
+  curl -X POST https://platform.runblob.io/v1/gemini/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A cute orange cat sitting on a windowsill, golden hour lighting",
+      "model": "standard",
+      "aspect_ratio": "16:9"
+    }'
+  ```
+
+  ```bash Pro Model with 4K theme={null}
+  curl -X POST https://platform.runblob.io/v1/gemini/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Hyperrealistic portrait of a woman in cyberpunk style",
+      "model": "pro",
+      "quality": "4k",
+      "aspect_ratio": "9:16",
+      "temperature": 0.8
+    }'
+  ```
+
+  ```bash Nano Banana 2 (V2) theme={null}
+  curl -X POST https://platform.runblob.io/v1/gemini/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A futuristic space station orbiting Mars",
+      "model": "v2",
+      "quality": "2k",
+      "aspect_ratio": "16:9"
+    }'
+  ```
+
+  ```bash Image Editing theme={null}
+  curl -X POST https://platform.runblob.io/v1/gemini/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Transform this photo into anime style",
+      "model": "pro",
+      "images": ["data:image/jpeg;base64,/9j/4AAQSkZJRg..."]
+    }'
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  # Text-to-Image
+  response = requests.post(
+      "https://platform.runblob.io/v1/gemini/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "A cute orange cat sitting on a windowsill",
+          "model": "standard",
+          "aspect_ratio": "16:9"
+      }
+  )
+
+  # Pro with 4K quality
+  response = requests.post(
+      "https://platform.runblob.io/v1/gemini/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Hyperrealistic portrait",
+          "model": "pro",
+          "quality": "4k",
+          "temperature": 0.8
+      }
+  )
+  ```
+
+  ```javascript JavaScript theme={null}
+  // Text-to-Image
+  const response = await fetch('https://platform.runblob.io/v1/gemini/generate', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      prompt: 'A cute orange cat sitting on a windowsill',
+      model: 'standard',
+      aspect_ratio: '16:9'
+    })
+  });
+
+  const data = await response.json();
+  console.log(data.task_uuid);
+  ```
+</CodeGroup>
+
+### Ответ
+
+```json theme={null}
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "pending",
+  "price": "0.0200"
+}
+```
+
+<ResponseField name="task_uuid" type="string">
+  UUID задачи генерации для проверки статуса
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Начальный статус, всегда `"pending"`
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Сумма списания в USD
+</ResponseField>
+
+<Note>
+  Генерация обычно занимает 7–30 секунд. Используйте `task_uuid` для проверки статуса или настройте webhooks.
+</Note>
+
+<Warning>
+  Параметр `quality` (`2k`, `4k`) доступен только для моделей `pro` и `v2`. Использование с `standard` приведёт к ошибке.
+</Warning>
+
+## Входные изображения
+
+Можно передать входные изображения для редактирования или трансформации. Лимит: **4 изображения** для `standard`, **8 изображений** для `pro` и `v2`.
+
+* **Base64:** `"data:image/jpeg;base64,/9j/4AAQ..."`
+* **URL:** `"https://example.com/image.jpg"`
+* **Макс. размер:** 20 MB на изображение
+* **Форматы:** JPEG, PNG, WEBP
+
+```json theme={null}
+{
+  "prompt": "Combine these images into a collage",
+  "images": [
+    "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+    "https://example.com/image2.jpg",
+    "data:image/png;base64,iVBORw0KGgo..."
+  ]
+}
+```

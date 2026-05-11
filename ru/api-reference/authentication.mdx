@@ -1,0 +1,168 @@
+---
+title: "Авторизация API через Bearer-токены | Runblob"
+sidebarTitle: "Авторизация"
+description: "Авторизуйте запросы к Runblob API через Bearer-токены. Генерируйте, ротируйте и защищайте API-ключи для всех моделей генерации видео и изображений."
+---
+
+<Info>
+  Все запросы к RunBlob API требуют авторизации через Bearer-токены. Храните API-ключи в секрете и никогда не используйте их в клиентском коде.
+</Info>
+
+## Как получить API-ключ
+
+<Steps>
+  <Step title="Зарегистрируйтесь">
+    Создайте аккаунт RunBlob в нашей панели управления.
+  </Step>
+
+  <Step title="Сгенерируйте API-ключ">
+    Перейдите в раздел API Keys и создайте новый ключ.
+
+    <Warning>
+      Сразу же скопируйте API-ключ — по соображениям безопасности он больше не будет показан.
+    </Warning>
+  </Step>
+
+  <Step title="Сохраните безопасно">
+    Храните API-ключ в переменных окружения или защищённой конфигурации.
+
+    ```bash theme={null}
+    export RUNBLOB_API_KEY="your-api-key-here"
+    ```
+  </Step>
+</Steps>
+
+## Использование API-ключа
+
+### Обязательные заголовки
+
+Каждый запрос к API должен содержать эти заголовки:
+
+<ParamField header="Authorization" type="string" required>
+  Bearer-токен с вашим API-ключом: `Bearer YOUR_API_KEY`
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Всегда `application/json` для POST-запросов
+</ParamField>
+
+### Пример запроса
+
+<CodeGroup>
+  ```bash cURL theme={null}
+  curl -X POST https://platform.runblob.io/v1/veo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A beautiful sunset over mountains"
+    }'
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  headers = {
+      "Authorization": "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(
+      "https://platform.runblob.io/v1/veo/generate",
+      headers=headers,
+      json={"prompt": "A beautiful sunset over mountains"}
+  )
+  ```
+
+  ```javascript JavaScript theme={null}
+  const headers = {
+    'Authorization': 'Bearer YOUR_API_KEY',
+    'Content-Type': 'application/json'
+  };
+
+  const response = await fetch('https://platform.runblob.io/v1/veo/generate', {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify({
+      prompt: 'A beautiful sunset over mountains'
+    })
+  });
+  ```
+</CodeGroup>
+
+## Рекомендации по безопасности
+
+<AccordionGroup>
+  <Accordion icon="shield-check" title="Только на сервере">
+    **Никогда не используйте API-ключи в:**
+
+    * Frontend-коде на JavaScript
+    * Исходниках мобильных приложений
+    * Публичных репозиториях
+    * URL-параметрах
+
+    **Делайте запросы только с сервера.**
+  </Accordion>
+
+  <Accordion icon="key" title="Переменные окружения">
+    Храните API-ключи в переменных окружения:
+
+    ```bash theme={null}
+    # .env file
+    RUNBLOB_API_KEY=your-api-key-here
+    ```
+
+    ```python theme={null}
+    import os
+    api_key = os.getenv('RUNBLOB_API_KEY')
+    ```
+  </Accordion>
+
+  <Accordion icon="rotate" title="Ротация ключей">
+    **Регулярно обновляйте API-ключи:**
+
+    * Периодически создавайте новые ключи
+    * Отзывайте старые после обновления приложений
+    * Отслеживайте использование ключей в панели
+  </Accordion>
+
+  <Accordion icon="eye" title="Мониторинг использования">
+    **Контролируйте активность API:**
+
+    * Следите за паттернами запросов в панели
+    * Настройте оповещения о подозрительной активности
+    * Регулярно проверяйте логи
+  </Accordion>
+</AccordionGroup>
+
+## Ответы при ошибках
+
+### Невалидный API-ключ
+
+```json theme={null}
+{
+  "error": "Unauthorized",
+  "message": "Invalid API key"
+}
+```
+
+### Отсутствует заголовок Authorization
+
+```json theme={null}
+{
+  "error": "Unauthorized", 
+  "message": "Authorization header required"
+}
+```
+
+### Некорректный заголовок Authorization
+
+```json theme={null}
+{
+  "error": "Unauthorized",
+  "message": "Invalid authorization format. Use: Bearer YOUR_API_KEY"
+}
+```
+
+<Note>
+  **Нужна помощь?** Свяжитесь со службой поддержки через [Telegram](https://t.me/runblobsupport), если возникли проблемы с авторизацией.
+</Note>

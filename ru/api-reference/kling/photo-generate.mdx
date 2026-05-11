@@ -1,0 +1,202 @@
+---
+title: "Генерация изображения через Kling O1 Photo API | Runblob"
+sidebarTitle: "Генерация"
+description: "Создавайте детализированные изображения по тексту или референсам через Kling O1 Photo. POST /v1/kling/o1-photo/generate — быстро и фотореалистично."
+---
+
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
+
+## POST /v1/kling/o1-photo/generate
+
+Создаёт асинхронную задачу Kling O1 Photo. Принимает до 5 референсных изображений (URL или Base64) и возвращает `generation_id` для polling или webhook.
+
+<ParamField path="prompt" type="string" required>
+  Текстовое описание изображения (1–2500 символов)
+</ParamField>
+
+<ParamField path="images_url" type="array">
+  Массив из до 5 URL изображений для генерации по референсам
+</ParamField>
+
+<ParamField path="images_base64" type="array">
+  Массив из до 5 изображений в Base64 для генерации по референсам
+</ParamField>
+
+<ParamField path="img_resolution" type="string" default="2k">
+  Разрешение изображения: `"1k"` или `"2k"`
+</ParamField>
+
+<ParamField path="aspect_ratio" type="string" default="1:1">
+  Соотношение сторон. Доступные варианты:
+
+  * `"9:16"` — вертикальный портрет
+  * `"2:3"` — вертикальный
+  * `"3:4"` — вертикальный
+  * `"1:1"` — квадрат (по умолчанию)
+  * `"4:3"` — горизонтальный
+  * `"3:2"` — горизонтальный
+  * `"16:9"` — широкий экран
+  * `"21:9"` — сверхширокий
+</ParamField>
+
+<ParamField path="callback_url" type="string">
+  URL webhook для уведомлений о готовности
+</ParamField>
+
+<CodeGroup>
+  ```bash Simple Generation theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
+      "img_resolution": "2k",
+      "aspect_ratio": "16:9"
+    }'
+  ```
+
+  ```bash With Reference Images (URLs) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Combine these images into a beautiful collage with a sunset theme",
+      "images_url": [
+        "https://your-storage.com/image1.jpg",
+        "https://your-storage.com/image2.jpg",
+        "https://your-storage.com/image3.jpg"
+      ],
+      "img_resolution": "2k",
+      "aspect_ratio": "1:1",
+      "callback_url": "https://your-app.com/webhooks/kling-photo"
+    }'
+  ```
+
+  ```bash With Reference Images (Base64) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Combine these images into a beautiful collage",
+      "images_base64": [
+        "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+        "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+      ],
+      "img_resolution": "2k",
+      "aspect_ratio": "1:1"
+    }'
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  # Simple generation
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "A futuristic city with flying cars, neon lights",
+          "img_resolution": "2k",
+          "aspect_ratio": "16:9"
+      }
+  )
+
+  # With reference images (URLs)
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Combine these images into a beautiful collage",
+          "images_url": [
+              "https://your-storage.com/image1.jpg",
+              "https://your-storage.com/image2.jpg"
+          ],
+          "img_resolution": "2k",
+          "aspect_ratio": "1:1"
+      }
+  )
+
+  # With reference images (Base64)
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Combine these images into a beautiful collage",
+          "images_base64": [
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+          ],
+          "img_resolution": "2k",
+          "aspect_ratio": "1:1"
+      }
+  )
+  ```
+</CodeGroup>
+
+### Ответ
+
+```json theme={null}
+{
+  "generation_id": "photo-550e8400-e29b-41d4-a716",
+  "status": "pending",
+  "price": "0.0290"
+}
+```
+
+<ResponseField name="generation_id" type="string">
+  UUID задачи генерации для проверки статуса
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Начальный статус, всегда `"pending"`
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Сумма списания в USD (\$0.029 за изображение)
+</ResponseField>
+
+<Note>
+  Генерация обычно занимает 1–2 минуты. Используйте `generation_id` для [проверки статуса](/ru/api-reference/kling/photo-status) или настройте [webhooks](/ru/api-reference/kling/photo-webhooks).
+
+  **Эндпоинт статуса:** `GET /v1/kling/o1-photo/generations/{generation_id}`
+</Note>
+
+## Возможности генерации
+
+<AccordionGroup>
+  <Accordion icon="images" title="Референсные изображения">
+    **Используйте до 5 входных изображений (всего из обоих источников):**
+
+    * `images_url`: URL референсов (HTTPS)
+    * `images_base64`: изображения в Base64
+    * Поддерживаются форматы JPEG, PNG, WEBP
+    * AI использует их как визуальный референс
+    * Максимум 10 MB на изображение
+  </Accordion>
+
+  <Accordion icon="expand" title="Варианты разрешения">
+    **Выбор качества изображения:**
+
+    * **1K:** быстрее, стандартное качество
+    * **2K:** больше деталей, рекомендуется для большинства задач
+  </Accordion>
+
+  <Accordion icon="crop" title="Соотношения сторон">
+    **8 вариантов соотношения сторон:**
+
+    * Портрет: 9:16, 2:3, 3:4
+    * Квадрат: 1:1
+    * Ландшафт: 4:3, 3:2, 16:9, 21:9
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,504 @@
+---
+title: "Коды ошибок Kling O3 Video | Runblob API"
+sidebarTitle: "Ошибки"
+description: "Справочник всех кодов ошибок Kling 3.0-omni, HTTP-статусов и правил повторов. Стройте устойчивые пайплайны с понятной логикой восстановления."
+---
+
+Ошибки возвращают стабильный код в поле `message` — обрабатывайте их программно по кодам, а не по человекочитаемому тексту.
+
+## Категории ошибок
+
+<Tabs>
+  <Tab title="Ошибки пользователя">
+    Проблемы из-за невалидного запроса или нехватки ресурсов.
+
+    <AccordionGroup>
+      <Accordion icon="credit-card" title="INSUFFICIENT_CREDITS">
+        **Описание:** Недостаточно кредитов для выполнения запроса
+
+        **Решение:** Пополните баланс
+
+        ```json theme={null}
+        {
+          "detail": "INSUFFICIENT_CREDITS"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="question-circle" title="GENERATION_NOT_FOUND">
+        **Описание:** Генерация с указанным ID не существует
+
+        **Решение:** Проверьте корректность ID
+
+        ```json theme={null}
+        {
+          "detail": "Generation not found"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="exclamation-triangle" title="INVALID_PARAMETERS">
+        **Описание:** Параметры запроса невалидны или отсутствуют обязательные поля
+
+        **Решение:** Проверьте значения и типы параметров
+
+        ```json theme={null}
+        {
+          "detail": "Validation error: prompt is required"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="image" title="INVALID_IMAGE">
+        **Описание:** Одно или несколько входных изображений невалидны
+
+        **Решение:** Используйте JPEG, PNG, GIF или WEBP
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "INVALID_IMAGE"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="link-slash" title="IMAGE_INACCESSIBLE">
+        **Описание:** Одно или несколько URL изображений недоступны
+
+        **Решение:** Проверьте доступность URL по HTTPS
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "IMAGE_INACCESSIBLE"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="hashtag" title="TOO_MANY_IMAGES">
+        **Описание:** Передано больше 5 изображений
+
+        **Решение:** Ограничьте количество до 5 на запрос
+
+        ```json theme={null}
+        {
+          "detail": "Maximum 5 images allowed, got 6"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="ban" title="MIXED_IMAGE_INPUTS">
+        **Описание:** В одном запросе переданы и `images_url`, и `images_base64`
+
+        **Решение:** Используйте только один способ передачи изображений
+
+        ```json theme={null}
+        {
+          "detail": "Cannot provide both images_base64 and images_url"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="clock" title="INVALID_DURATION">
+        **Описание:** Длительность вне допустимых значений (5, 10, 15)
+
+        **Решение:** Используйте одно из поддерживаемых значений
+
+        ```json theme={null}
+        {
+          "detail": "Duration must be 5, 10, or 15 seconds"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="expand" title="INVALID_MODEL">
+        **Описание:** Модель не равна 'kling\_o3' или 'kling\_o3\_pro'
+
+        **Решение:** Используйте 'kling\_o3' для Standard или 'kling\_o3\_pro' для Pro
+
+        ```json theme={null}
+        {
+          "detail": "Model must be 'kling_o3' or 'kling_o3_pro'"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Ошибки контента">
+    Проблемы с содержимым промпта или изображений.
+
+    <AccordionGroup>
+      <Accordion icon="shield-exclamation" title="CONTENT_POLICY_VIOLATION">
+        **Описание:** Контент нарушает правила использования
+
+        **Решение:** Измените промпт в соответствии с правилами
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "CONTENT_POLICY_VIOLATION"
+        }
+        ```
+
+        **Типичные причины:**
+
+        * Контент 18+ или откровенные сцены
+        * Насилие или жестокость
+        * Защищённые авторским правом персонажи и бренды
+        * Разжигание ненависти или дискриминация
+      </Accordion>
+
+      <Accordion icon="shield-slash" title="MODERATION_FAILED">
+        **Описание:** Контент отклонён системой модерации
+
+        **Решение:** Измените контент в соответствии с правилами
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "MODERATION_FAILED"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Системные ошибки">
+    Технические проблемы на стороне RunBlob или поставщика услуг.
+
+    <AccordionGroup>
+      <Accordion icon="clock" title="TIMEOUT">
+        **Описание:** Превышено максимальное время обработки (15 минут)
+
+        **Действие:** Кредиты возвращаются автоматически
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TIMEOUT"
+        }
+        ```
+
+        <Note>
+          Время генерации зависит от длительности и режима:
+
+          * 5s Standard: \~2–3 мин
+          * 10s Standard: \~3–5 мин
+          * 15s Standard: \~5–7 мин
+          * Pro-режим: +30–50% времени
+        </Note>
+      </Accordion>
+
+      <Accordion icon="ban" title="TASK_FAILED">
+        **Описание:** Генерация не удалась из-за системной ошибки
+
+        **Действие:** Кредиты возвращаются, попробуйте снова
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TASK_FAILED"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="wrench" title="MAINTENANCE">
+        **Описание:** Сервис временно недоступен из-за обслуживания
+
+        **Действие:** Подождите и повторите позже
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "MAINTENANCE"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="server" title="SERVICE_UNAVAILABLE">
+        **Описание:** Сервис временно недоступен
+
+        **Действие:** Подождите и повторите позже
+
+        ```json theme={null}
+        {
+          "detail": "Service temporarily unavailable"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="exclamation" title="INTERNAL_ERROR">
+        **Описание:** Непредвиденная ошибка сервера
+
+        **Действие:** Кредиты возвращаются, свяжитесь с поддержкой при повторении
+
+        ```json theme={null}
+        {
+          "detail": "INTERNAL_ERROR"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+</Tabs>
+
+## Справочник HTTP-кодов
+
+<ResponseField name="201" type="Created">
+  Генерация создана успешно
+</ResponseField>
+
+<ResponseField name="200" type="OK">
+  Запрос выполнен успешно
+</ResponseField>
+
+<ResponseField name="400" type="Bad Request">
+  Невалидные параметры или формат запроса
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Невалидный или отсутствующий API-ключ
+</ResponseField>
+
+<ResponseField name="402" type="Payment Required">
+  Недостаточно кредитов
+</ResponseField>
+
+<ResponseField name="404" type="Not Found">
+  Генерация не найдена
+</ResponseField>
+
+<ResponseField name="422" type="Validation Error">
+  Невалидный формат ввода или отсутствуют обязательные поля
+</ResponseField>
+
+<ResponseField name="500" type="Internal Server Error">
+  Ошибка на стороне сервера
+</ResponseField>
+
+<ResponseField name="503" type="Service Unavailable">
+  Сервис временно недоступен
+</ResponseField>
+
+## Типичные проблемы и решения
+
+<AccordionGroup>
+  <Accordion icon="circle-question" title="Почему генерация падает сразу?">
+    **Возможные причины:**
+
+    * Промпт содержит запрещённый контент
+    * Невалидный формат изображения или повреждённый файл
+    * URL изображений недоступны
+    * Смешаны `images_url` и `images_base64`
+
+    **Решение:**
+
+    * Проверьте payload webhook на конкретный код ошибки
+    * Убедитесь, что все изображения доступны
+    * Используйте только один способ передачи изображений
+    * Пересмотрите правила контента
+  </Accordion>
+
+  <Accordion icon="clock" title="Генерация слишком долгая?">
+    **Нормальная хронология:**
+
+    * 5s Standard: 2–3 минуты
+    * 10s Standard: 3–5 минут
+    * 15s Standard: 5–7 минут
+    * Pro-режим: +30–50% времени
+
+    **Если превышает 10 минут:** проверьте эндпоинт статуса или дождитесь webhook
+
+    **Если превышает 15 минут:** автоматический таймаут, кредиты возвращены
+  </Accordion>
+
+  <Accordion icon="credit-card" title="Кредиты списаны, а видео нет?">
+    **Если генерация неудачна:** кредиты автоматически возвращаются в течение 5 минут
+
+    **Если успешна, но нет URL:** проверьте эндпоинт статуса — возможно, webhook не доставлен
+
+    **Для проверки:** используйте `GET /v1/kling/o3-video/generations/{generation_id}`
+  </Accordion>
+
+  <Accordion icon="images" title="Ошибки с изображениями?">
+    **Типичные ошибки:**
+
+    * Использование одновременно `images_url` и `images_base64` (выберите одно)
+    * Больше 5 изображений
+    * Изображения больше 10 MB
+    * Невалидные форматы (используйте JPEG, PNG, GIF, WEBP)
+    * Изображения недоступны по HTTPS
+
+    **Решение:** проверяйте ввод перед отправкой запроса
+  </Accordion>
+
+  <Accordion icon="sliders" title="Какую модель выбрать?">
+    **Standard (kling\_o3) — 720p:**
+
+    * Быстрее генерация (2–5 мин)
+    * Ниже стоимость
+    * Хорошо для соцсетей и превью
+    * Меньшее разрешение
+
+    **Pro (kling\_o3\_pro) — 1080p:**
+
+    * Выше качество
+    * Подходит для профессионального использования
+    * Медленнее (+30–50% времени)
+    * Дороже (\~в 2 раза)
+  </Accordion>
+</AccordionGroup>
+
+## Примеры обработки ошибок
+
+<CodeGroup>
+  ```javascript Client-side Validation theme={null}
+  function validateO3VideoRequest(request) {
+    const errors = [];
+    
+    // Prompt validation
+    if (!request.prompt || request.prompt.length < 1) {
+      errors.push('Prompt is required');
+    }
+    if (request.prompt && request.prompt.length > 2500) {
+      errors.push('Prompt must be ≤ 2500 characters');
+    }
+    
+    // Image validation
+    const hasUrls = request.images_url && request.images_url.length > 0;
+    const hasBase64 = request.images_base64 && request.images_base64.length > 0;
+    
+    if (hasUrls && hasBase64) {
+      errors.push('Cannot provide both images_url and images_base64');
+    }
+    
+    const totalImages = (request.images_url?.length || 0) + 
+                       (request.images_base64?.length || 0);
+    if (totalImages > 5) {
+      errors.push(`Maximum 5 images allowed, got ${totalImages}`);
+    }
+    
+    // Duration validation
+    if (request.duration && !['5', '10', '15'].includes(request.duration)) {
+      errors.push('Duration must be 5, 10, or 15 seconds');
+    }
+    
+    // Mode validation
+    if (request.mode && !['std', 'pro'].includes(request.mode)) {
+      errors.push("Mode must be 'std' or 'pro'");
+    }
+    
+    // Aspect ratio validation
+    if (request.aspect_ratio && 
+        !['16:9', '9:16', '1:1'].includes(request.aspect_ratio)) {
+      errors.push('Invalid aspect ratio');
+    }
+    
+    if (errors.length > 0) {
+      throw new Error(errors.join('; '));
+    }
+    
+    return true;
+  }
+  ```
+
+  ```python API Error Handling theme={null}
+  import requests
+  from typing import Optional
+
+  class O3VideoClient:
+      def __init__(self, api_key: str):
+          self.api_key = api_key
+          self.base_url = "https://platform.runblob.io"
+      
+      def generate(self, prompt: str, **kwargs) -> dict:
+          """Generate video with comprehensive error handling"""
+          try:
+              response = requests.post(
+                  f"{self.base_url}/v1/kling/o3-video/generate",
+                  headers={
+                      "Authorization": f"Bearer {self.api_key}",
+                      "Content-Type": "application/json"
+                  },
+                  json={"prompt": prompt, **kwargs},
+                  timeout=30
+              )
+              
+              # Handle HTTP errors
+              if response.status_code == 400:
+                  error = response.json()
+                  raise ValueError(f"Invalid request: {error.get('detail')}")
+              
+              elif response.status_code == 402:
+                  raise ValueError("INSUFFICIENT_CREDITS: Please top up your balance")
+              
+              elif response.status_code == 422:
+                  error = response.json()
+                  raise ValueError(f"Validation error: {error.get('detail')}")
+              
+              elif response.status_code == 503:
+                  raise ValueError("Service unavailable. Please try again later")
+              
+              elif response.status_code >= 500:
+                  raise ValueError("Server error. Please try again later")
+              
+              response.raise_for_status()
+              return response.json()
+              
+          except requests.exceptions.Timeout:
+              raise ValueError("Request timed out. Please try again")
+          
+          except requests.exceptions.ConnectionError:
+              raise ValueError("Connection error. Check your internet connection")
+
+  # Usage
+  try:
+      client = O3VideoClient("YOUR_API_KEY")
+      result = client.generate(
+          "Dragon flying over mountains",
+          duration="10",
+          mode="pro"
+      )
+      print(f"Generation started: {result['generation_id']}")
+      
+  except ValueError as e:
+      print(f"Error: {e}")
+      # Handle specific errors
+      if "INSUFFICIENT_CREDITS" in str(e):
+          # Redirect to payment page
+          pass
+      elif "Invalid request" in str(e):
+          # Show validation error to user
+          pass
+  ```
+</CodeGroup>
+
+## Руководство по диагностике
+
+<Steps>
+  <Step title="Проверьте API-ключ">
+    Убедитесь, что ваш API-ключ валиден и не просрочен
+
+    ```bash theme={null}
+    curl -X GET https://platform.runblob.io/v1/account \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Step>
+
+  <Step title="Валидируйте запрос">
+    Используйте клиентскую валидацию перед отправкой, чтобы поймать ошибки заранее
+  </Step>
+
+  <Step title="Проверьте логи webhook">
+    Если используете webhooks, проверьте логи сервера на подробную информацию об ошибках
+  </Step>
+
+  <Step title="Следите за кредитами">
+    Контролируйте баланс, чтобы избежать ошибок `INSUFFICIENT_CREDITS`
+  </Step>
+
+  <Step title="Свяжитесь с поддержкой">
+    Если ошибки продолжаются, обратитесь в поддержку с `generation_id`
+  </Step>
+</Steps>

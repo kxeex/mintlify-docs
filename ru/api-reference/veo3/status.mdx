@@ -1,0 +1,115 @@
+---
+title: "Проверка статуса генерации Veo3 | Runblob API"
+sidebarTitle: "Статус"
+description: "Опрашивайте GET /v1/veo/generations/{id}, чтобы отслеживать прогресс генерации Veo3, получать MP4-ссылки и анализировать ошибки без webhooks."
+---
+
+## GET /v1/veo/generations/\{generation_id\}
+
+Получите текущий статус задачи генерации видео.
+
+<ParamField path="generation_id" type="string" required>
+  UUID генерации, возвращённый из эндпоинта generate
+</ParamField>
+
+<Accordion title="Значения статуса">
+  <ResponseField name="pending" type="string">
+    Задача в очереди и ждёт обработки
+  </ResponseField>
+
+  <ResponseField name="processing" type="string">
+    Видео генерируется
+  </ResponseField>
+
+  <ResponseField name="completed" type="string">
+    Генерация завершена успешно
+  </ResponseField>
+
+  <ResponseField name="failed" type="string">
+    Генерация завершилась с ошибкой
+  </ResponseField>
+</Accordion>
+
+<CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/veo/generations/ffd473d5-5bef-4e14-bf22-8d559be3c19f -H "Authorization: Bearer YOUR_API_KEY"
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  response = requests.get(
+      "https://platform.runblob.io/v1/veo/generations/ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
+  ```
+</CodeGroup>
+
+<Tabs>
+  <Tab title="Completed">
+    ```json theme={null}
+    {
+      "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "completed",
+      "prompt": "A cat playing with a ball in a sunny room",
+      "video_url": "https://your-video.mp4",
+      "created_at": "2025-12-06T21:43:03.374000",
+      "completed_at": "2025-12-06T21:44:06.143000",
+      "seed": 319790131,
+      "error": null
+    }
+    ```
+  </Tab>
+
+  <Tab title="Failed">
+    ```json theme={null}
+    {
+      "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "failed",
+      "prompt": "A cat playing with a ball in a sunny room",
+      "video_url": null,
+      "created_at": "2025-12-06T21:43:03.374000",
+      "completed_at": "2025-12-06T21:44:06.143000",
+      "seed": 319790131,
+      "error": {
+        "message": "UNSAFE_CONTENT",
+        "details": {}
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Processing">
+    ```json theme={null}
+    {
+      "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "processing",
+      "prompt": "A cat playing with a ball in a sunny room",
+      "video_url": null,
+      "created_at": "2025-12-06T21:43:03.374000",
+      "completed_at": null,
+      "seed": 319790131,
+      "error": null
+    }
+    ```
+  </Tab>
+
+  <Tab title="Pending">
+    ```json theme={null}
+    {
+      "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+      "status": "pending",
+      "prompt": "A cat playing with a ball in a sunny room",
+      "video_url": null,
+      "created_at": "2025-12-06T21:43:03.374000",
+      "completed_at": null,
+      "seed": 319790131,
+      "error": null
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Задачи прерываются по таймауту через 10 минут. Неудачные задачи возвращают конкретный код ошибки в поле `message`.
+</Warning>

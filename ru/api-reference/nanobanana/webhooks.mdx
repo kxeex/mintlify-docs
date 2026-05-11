@@ -1,0 +1,131 @@
+---
+title: "Webhooks Nano Banana для событий изображений | Runblob API"
+sidebarTitle: "Webhooks"
+description: "Получайте мгновенные HTTPS-колбэки при завершении или ошибке задач Nano Banana. Откажитесь от polling и автоматизируйте Gemini-пайплайны."
+---
+
+## Настройка Webhooks
+
+Передайте `callback_url` при создании генерации, чтобы получать уведомления:
+
+```bash theme={null}
+curl -X POST https://platform.runblob.io/v1/gemini/generate \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "A cute orange cat",
+    "callback_url": "https://your-server.com/webhook"
+  }'
+```
+
+## Payload Webhook
+
+По завершении генерации (успех или ошибка) мы отправляем POST-запрос на ваш `callback_url`:
+
+### Success payload
+
+```json theme={null}
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "completed",
+  "result_image_url": "https://storage.runblob.io/nanobanana/outputs/2025/12/ffd473d5.png",
+  "message": null
+}
+```
+
+### Failure payload
+
+```json theme={null}
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "failed",
+  "result_image_url": null,
+  "message": "MODERATION_FAILED"
+}
+```
+
+## Поля webhook
+
+<ResponseField name="task_uuid" type="string">
+  UUID завершённой генерации
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Финальный статус: `"completed"` или `"failed"`
+</ResponseField>
+
+<ResponseField name="result_image_url" type="string">
+  URL сгенерированного изображения (только для `completed`)
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Код ошибки при сбое, иначе `null`
+</ResponseField>
+
+## Обработка webhooks
+
+<CodeGroup>
+  ```python Python (Flask) theme={null}
+  from flask import Flask, request
+
+  app = Flask(__name__)
+
+  @app.route('/webhook', methods=['POST'])
+  def handle_webhook():
+      data = request.json
+      
+      if data['status'] == 'completed':
+          print(f"Image ready: {data['result_image_url']}")
+          # Download and process the image
+      else:
+          print(f"Generation failed: {data['message']}")
+          # Handle error
+      
+      return 'OK', 200
+  ```
+
+  ```javascript Node.js (Express) theme={null}
+  const express = require('express');
+  const app = express();
+
+  app.use(express.json());
+
+  app.post('/webhook', (req, res) => {
+    const { task_uuid, status, result_image_url, message } = req.body;
+    
+    if (status === 'completed') {
+      console.log(`Image ready: ${result_image_url}`);
+      // Download and process the image
+    } else {
+      console.log(`Generation failed: ${message}`);
+      // Handle error
+    }
+    
+    res.sendStatus(200);
+  });
+  ```
+</CodeGroup>
+
+## Лучшие практики
+
+<AccordionGroup>
+  <Accordion icon="shield-check" title="Валидируйте запросы">
+    Проверяйте, что webhook-запросы приходят от RunBlob, по источнику или подписи.
+  </Accordion>
+
+  <Accordion icon="clock" title="Отвечайте быстро">
+    Возвращайте 2xx-ответ в пределах 5 секунд. При необходимости обрабатывайте webhook асинхронно.
+  </Accordion>
+
+  <Accordion icon="rotate" title="Обрабатывайте повторы">
+    Реализуйте идемпотентность — мы можем повторять неудачные доставки. Используйте `task_uuid` для дедупликации.
+  </Accordion>
+
+  <Accordion icon="server" title="Используйте HTTPS">
+    Всегда используйте HTTPS-эндпоинты для безопасной передачи данных.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Если ваш webhook-эндпоинт возвращает ошибку (4xx/5xx) или таймаутится, мы повторим до 3 раз с экспоненциальной задержкой.
+</Warning>

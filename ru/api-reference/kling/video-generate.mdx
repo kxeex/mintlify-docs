@@ -1,0 +1,245 @@
+---
+title: "Генерация видео через Kling O1 Video API | Runblob"
+sidebarTitle: "Генерация"
+description: "Создавайте AI-видео из текста или изображений через Kling O1 Video. POST /v1/kling/o1-video/generate с поддержкой image-to-video для кинематографичного MP4."
+---
+
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
+
+## POST /v1/kling/o1-video/generate
+
+Создаёт задачу генерации видео из текста или изображений через модель Kling O1 Video.
+
+<ParamField path="prompt" type="string" required>
+  Текстовое описание видео (1–2500 символов)
+</ParamField>
+
+<ParamField path="duration" type="string" required>
+  Длительность видео в секундах: `"5"` или `"10"`
+</ParamField>
+
+<ParamField path="aspect_ratio" type="string" required>
+  Соотношение сторон: `"16:9"` (ландшафт), `"9:16"` (портрет), `"1:1"` (квадрат)
+</ParamField>
+
+<ParamField path="images_base64" type="array">
+  Массив изображений в Base64 (макс. 5, JPEG/PNG/WebP)
+</ParamField>
+
+<ParamField path="images_urls" type="array">
+  Массив URL изображений (макс. 5, альтернатива `images_base64`)
+</ParamField>
+
+<ParamField path="keep_original_sound" type="boolean" default="true">
+  Сохранять оригинальный звук из изображений
+</ParamField>
+
+<ParamField path="callback_url" type="string">
+  URL webhook для уведомлений о готовности
+</ParamField>
+
+<Warning>
+  Передавайте либо `images_base64`, либо `images_urls`, но не оба сразу.
+</Warning>
+
+<CodeGroup>
+  ```bash Text-to-Video theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-video/generate -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{
+    "prompt": "A cinematic shot of a cat walking in slow motion",
+    "duration": "5",
+    "aspect_ratio": "16:9"
+  }'
+  ```
+
+  ```bash Image-to-Video (URLs) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-video/generate -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{
+    "prompt": "Animate the photo, make the person smile",
+    "duration": "5",
+    "aspect_ratio": "16:9",
+    "images_urls": [
+      "https://example.com/photo1.jpg",
+      "https://example.com/photo2.jpg"
+    ]
+  }'
+  ```
+
+  ```bash Multiple Images (Base64) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-video/generate -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{
+    "prompt": "Create a story from these moments",
+    "duration": "10",
+    "aspect_ratio": "16:9",
+    "keep_original_sound": true,
+    "callback_url": "https://your-app.com/webhooks/kling",
+    "images_base64": [
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+      "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+    ]
+  }'
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  # Text-to-Video
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-video/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "A majestic eagle flying over mountains at sunset",
+          "duration": "10",
+          "aspect_ratio": "16:9"
+      }
+  )
+
+  # Image-to-Video
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-video/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Animate these photos into a smooth video sequence",
+          "images_urls": [
+              "https://example.com/photo1.jpg",
+              "https://example.com/photo2.jpg"
+          ],
+          "duration": "10",
+          "aspect_ratio": "16:9"
+      }
+  )
+  ```
+</CodeGroup>
+
+### Ответ
+
+```json theme={null}
+{
+  "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "pending",
+  "price": "0.30"
+}
+```
+
+<ResponseField name="generation_id" type="string">
+  UUID задачи генерации для проверки статуса
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Начальный статус, всегда `"pending"`
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Сумма списания в USD
+</ResponseField>
+
+<Note>
+  Генерация обычно занимает 1–10 минут. Используйте `generation_id` для [проверки статуса](/ru/api-reference/kling/video-status) или настройте [webhooks](/ru/api-reference/kling/video-webhooks).
+
+  **Эндпоинт статуса:** `GET /v1/kling/o1-video/generations/{generation_id}`
+</Note>
+
+## Режимы генерации
+
+API поддерживает **2 режима генерации**:
+
+### 1. Text-to-Video
+
+Генерация видео только из текстового промпта (без изображений).
+
+* **Длительность:** `"5"` или `"10"` секунд
+* Параметры изображений не нужны
+
+```json theme={null}
+{
+  "prompt": "Epic cinematic scene of a dragon flying",
+  "duration": "10",
+  "aspect_ratio": "16:9"
+}
+```
+
+### 2. Image-to-Video
+
+Анимация до 5 изображений с текстовым промптом.
+
+* **Длительность:** `"5"` или `"10"` секунд
+* Форматы: JPEG, PNG, WEBP
+* Макс. размер: 10 MB на изображение
+* Макс. изображений: 5
+
+```json theme={null}
+{
+  "prompt": "Bring these photos to life with smooth animation",
+  "images_urls": [
+    "https://example.com/photo1.jpg",
+    "https://example.com/photo2.jpg"
+  ],
+  "duration": "10",
+  "aspect_ratio": "16:9"
+}
+```
+
+## Поддержка нескольких изображений
+
+<AccordionGroup>
+  <Accordion icon="images" title="Как это работает">
+    * Изображения обрабатываются по порядку
+    * Внутри они адресуются как `@Image1`, `@Image2` и т.д.
+    * Все изображения объединяются в одном видео
+    * AI использует промпт для управления анимацией
+  </Accordion>
+
+  <Accordion icon="check" title="Требования к изображениям">
+    * **Макс. размер:** 10 MB на изображение
+    * **Форматы:** JPEG, PNG, WebP
+    * **Макс. всего:** 5 изображений на запрос
+    * Либо URL, либо Base64 (не одновременно)
+  </Accordion>
+
+  <Accordion icon="clock" title="Варианты длительности">
+    **Доступные длительности:**
+
+    * 5 секунд
+    * 10 секунд
+  </Accordion>
+</AccordionGroup>
+
+## Соотношения сторон
+
+| Соотношение  | Применение                        | Разрешение                          |
+| ------------ | --------------------------------- | ----------------------------------- |
+| 16:9         | Ландшафт, YouTube, широкоформат   | Оптимизировано под горизонталь      |
+| 9:16         | Портрет, TikTok, Instagram Reels  | Оптимизировано под вертикаль/мобильное |
+| 1:1          | Квадрат, лента Instagram          | Сбалансированный формат             |
+
+## Ошибки в ответе
+
+**400 Bad Request:**
+
+```json theme={null}
+{
+  "detail": "Invalid duration. Only 5 or 10 seconds are supported"
+}
+```
+
+**402 Payment Required:**
+
+```json theme={null}
+{
+  "detail": "INSUFFICIENT_CREDITS"
+}
+```
+
+**422 Validation Error:**
+
+```json theme={null}
+{
+  "detail": "Maximum 5 images allowed"
+}
+```

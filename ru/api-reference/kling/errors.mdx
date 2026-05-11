@@ -1,0 +1,304 @@
+---
+title: "Коды ошибок Kling AI API и их обработка | Runblob"
+sidebarTitle: "Ошибки"
+description: "Справочник HTTP-статусов и кодов ошибок Kling AI. Стройте устойчивые пайплайны видео с понятными правилами повтора и машиночитаемыми деталями."
+---
+
+<Info>
+  Все ошибки возвращают HTTP-статус и подробное описание в поле `detail`.
+</Info>
+
+## Категории ошибок
+
+<Tabs>
+  <Tab title="Ошибки пользователя">
+    Проблемы из-за невалидного запроса или нехватки ресурсов.
+
+    <AccordionGroup>
+      <Accordion icon="credit-card" title="INSUFFICIENT_CREDITS">
+        **HTTP-статус:** 402 Payment Required
+
+        **Описание:** Недостаточно кредитов для выполнения запроса
+
+        **Решение:** Пополните баланс аккаунта
+
+        ```json theme={null}
+        {
+          "detail": "INSUFFICIENT_CREDITS"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="question-circle" title="Generation Not Found">
+        **HTTP-статус:** 404 Not Found
+
+        **Описание:** Генерация с указанным ID не существует
+
+        **Решение:** Проверьте корректность ID генерации
+
+        ```json theme={null}
+        {
+          "detail": "Generation not found"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="key" title="Missing Credentials">
+        **HTTP-статус:** 401 Unauthorized
+
+        **Описание:** API-ключ не передан или невалиден
+
+        **Решение:** Передайте валидный Bearer-токен в заголовке Authorization
+
+        ```json theme={null}
+        {
+          "detail": "Missing credentials"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="exclamation-triangle" title="Invalid Parameters">
+        **HTTP-статус:** 422 Validation Error
+
+        **Описание:** Параметры запроса невалидны или отсутствуют обязательные поля
+
+        **Решение:** Проверьте значения и типы параметров
+
+        ```json theme={null}
+        {
+          "detail": "Validation error: prompt is required"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Ошибки версии">
+    Проблемы, связанные с ограничениями конкретной версии модели.
+
+    <AccordionGroup>
+      <Accordion icon="image" title="Version 2.1 Pro Requires Image">
+        **HTTP-статус:** 400 Bad Request
+
+        **Описание:** Version 2.1 Pro поддерживает только image-to-video
+
+        **Решение:** Передайте `image_base64` или `image_url`, либо используйте другую версию
+
+        ```json theme={null}
+        {
+          "detail": "Version 2.1 Pro is only available for image-to-video. Please provide image_base64 or image_url."
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="ban" title="Both Image Methods Provided">
+        **HTTP-статус:** 400 Bad Request
+
+        **Описание:** Нельзя одновременно использовать `image_base64` и `image_url`
+
+        **Решение:** Выберите один способ передачи изображения
+
+        ```json theme={null}
+        {
+          "detail": "Cannot provide both image_base64 and image_url. Please use one method."
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="slash" title="Feature Not Supported">
+        **HTTP-статус:** 400 Bad Request
+
+        **Описание:** Запрашиваемая функция недоступна в выбранной версии
+
+        **Решение:** Сверьтесь с таблицей совместимости моделей
+
+        **Примеры:**
+
+        * CFG Scale работает только в version 1.6
+        * Negative prompts не поддерживаются в version 2.5
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Ошибки генерации">
+    Ошибки, возникающие в процессе генерации.
+
+    <AccordionGroup>
+      <Accordion icon="clock" title="TIMEOUT">
+        **Описание:** Превышено максимальное время обработки (15 минут)
+
+        **Действие:** Кредиты возвращаются автоматически
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TIMEOUT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="shield-exclamation" title="CONTENT_POLICY_VIOLATION">
+        **Описание:** Контент нарушает правила использования
+
+        **Решение:** Измените промпт в соответствии с правилами
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "CONTENT_POLICY_VIOLATION"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="ban" title="TASK_FAILED">
+        **Описание:** Генерация не удалась из-за системной ошибки
+
+        **Действие:** Кредиты возвращаются, попробуйте снова
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TASK_FAILED"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="image" title="INVALID_IMAGE">
+        **Описание:** Изображение невалидно или повреждено
+
+        **Решение:** Используйте JPEG, PNG или WEBP
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "INVALID_IMAGE"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="link-slash" title="IMAGE_INACCESSIBLE">
+        **Описание:** URL изображения недоступен или невалиден
+
+        **Решение:** Проверьте доступность URL по HTTPS
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "IMAGE_INACCESSIBLE"
+        }
+        ```
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Системные ошибки">
+    Технические проблемы на стороне сервера.
+
+    <AccordionGroup>
+      <Accordion icon="server" title="Internal Server Error">
+        **HTTP-статус:** 500 Internal Server Error
+
+        **Описание:** Непредвиденная ошибка на сервере
+
+        **Действие:** Повторите запрос или свяжитесь с поддержкой при повторении проблемы
+
+        ```json theme={null}
+        {
+          "detail": "Internal server error"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="wrench" title="Service Unavailable">
+        **HTTP-статус:** 503 Service Unavailable
+
+        **Описание:** Сервис временно недоступен
+
+        **Действие:** Подождите и повторите позже
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+</Tabs>
+
+## Справочник HTTP-кодов
+
+<ResponseField name="201" type="Created">
+  Генерация создана успешно
+</ResponseField>
+
+<ResponseField name="200" type="OK">
+  Запрос выполнен успешно
+</ResponseField>
+
+<ResponseField name="400" type="Bad Request">
+  Невалидные параметры или формат запроса
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Невалидный или отсутствующий API-ключ
+</ResponseField>
+
+<ResponseField name="402" type="Payment Required">
+  Недостаточно кредитов
+</ResponseField>
+
+<ResponseField name="404" type="Not Found">
+  Генерация не найдена
+</ResponseField>
+
+<ResponseField name="422" type="Validation Error">
+  Невалидный формат ввода или отсутствуют обязательные поля
+</ResponseField>
+
+<ResponseField name="500" type="Internal Server Error">
+  Ошибка на стороне сервера
+</ResponseField>
+
+<ResponseField name="503" type="Service Unavailable">
+  Сервис временно недоступен
+</ResponseField>
+
+## Матрица совместимости моделей
+
+<Info>
+  Используйте эту таблицу для понимания поддерживаемых функций каждой версии.
+</Info>
+
+| Возможность         | 1.6 | 2.1 Pro | 2.1 Master | 2.5 Turbo | 2.6     |
+| ------------------- | --- | ------- | ---------- | --------- | ------- |
+| Text-to-Video       | да  | нет     | да         | да        | да      |
+| Image-to-Video      | да  | да      | да         | да        | да      |
+| Поддержка звука     | нет | нет     | нет        | нет       | да      |
+| Negative prompt     | да  | да      | да         | нет       | нет     |
+| CFG Scale           | да  | нет     | нет        | нет       | нет     |
+| Standard-режим      | да  | нет     | да         | да        | нет     |
+| Professional-режим  | да  | да      | да         | да        | всегда  |
+| Приоритетная очередь| нет | нет     | нет        | нет       | да      |
+
+## Коды ошибок в webhooks
+
+При использовании webhooks с Kling 2.6 или O1 Photo в поле `message` могут приходить такие коды:
+
+<ResponseField name="TIMEOUT" type="Generation Error">
+  Генерация превысила 15-минутный лимит (автоматический возврат)
+</ResponseField>
+
+<ResponseField name="CONTENT_POLICY_VIOLATION" type="Content Error">
+  Контент нарушает правила использования
+</ResponseField>
+
+<ResponseField name="TASK_FAILED" type="System Error">
+  Генерация не удалась из-за системной ошибки (автоматический возврат)
+</ResponseField>
+
+<ResponseField name="INVALID_IMAGE" type="User Error">
+  Изображение невалидно или повреждено
+</ResponseField>
+
+<ResponseField name="IMAGE_INACCESSIBLE" type="User Error">
+  URL изображения недоступен или невалиден
+</ResponseField>
+
+<Warning>
+  Перед отправкой запроса всегда проверяйте совместимость модели, чтобы избежать ошибок валидации.
+</Warning>

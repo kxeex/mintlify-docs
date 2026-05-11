@@ -1,0 +1,245 @@
+---
+title: "Генерация изображения через Kling O3 Photo API | Runblob"
+sidebarTitle: "Генерация"
+description: "Создавайте резкие и контролируемые AI-изображения через Kling O3 Photo. POST /v1/kling/o3-photo/generate — точнее следование промпту, поддержка референсов."
+---
+
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
+
+## POST /v1/kling/o3-photo/generate
+
+Создаёт асинхронную задачу Kling O3 Photo. Принимает до 10 референсных изображений (URL или Base64), поддерживает 1K/2K/4K и multi-shot композицию.
+
+<ParamField path="prompt" type="string" required>
+  Текстовое описание изображения (1–2500 символов)
+</ParamField>
+
+<ParamField path="images_url" type="array">
+  Массив URL изображений для генерации по референсам (макс. 10, нельзя совмещать с `images_base64`)
+</ParamField>
+
+<ParamField path="images_base64" type="array">
+  Массив изображений в Base64 для генерации по референсам (макс. 10, нельзя совмещать с `images_url`)
+</ParamField>
+
+<ParamField path="img_resolution" type="string" default="4k">
+  Разрешение: `"1k"`, `"2k"` или `"4k"`
+</ParamField>
+
+<ParamField path="aspect_ratio" type="string" default="1:1">
+  Соотношение сторон. Доступные варианты:
+
+  * `"1:1"` — квадрат (по умолчанию)
+  * `"auto"` — автоопределение
+  * `"9:16"` — вертикальный портрет
+  * `"2:3"` — вертикальный
+  * `"3:4"` — вертикальный
+  * `"4:3"` — горизонтальный
+  * `"3:2"` — горизонтальный
+  * `"16:9"` — широкий экран
+  * `"21:9"` — сверхширокий
+</ParamField>
+
+<ParamField path="prefer_multi_shots" type="boolean" default="false">
+  Сгенерировать несколько вариаций в одном изображении (экспериментальная функция)
+</ParamField>
+
+<ParamField path="callback_url" type="string">
+  URL webhook для уведомлений о готовности
+</ParamField>
+
+<Warning>
+  **Ограничения на изображения:**
+
+  * Передавайте либо `images_url`, либо `images_base64`, но не оба
+  * Максимум 10 изображений всего (URL + base64 суммарно)
+  * Максимум 10 MB на изображение
+  * Поддерживаемые форматы: JPEG, PNG, WEBP
+</Warning>
+
+<CodeGroup>
+  ```bash Simple Generation theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
+      "img_resolution": "4k",
+      "aspect_ratio": "16:9"
+    }'
+  ```
+
+  ```bash With Reference Images (URLs) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Combine these images into a beautiful collage with a sunset theme",
+      "images_url": [
+        "https://your-storage.com/image1.jpg",
+        "https://your-storage.com/image2.jpg"
+      ],
+      "img_resolution": "2k",
+      "aspect_ratio": "auto",
+      "callback_url": "https://your-app.com/webhooks/o3-photo"
+    }'
+  ```
+
+  ```bash With Multi-Shots theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Character design sheet: a futuristic warrior",
+      "img_resolution": "4k",
+      "aspect_ratio": "16:9",
+      "prefer_multi_shots": true
+    }'
+  ```
+
+  ```python Python theme={null}
+  import requests
+
+  # Simple generation
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o3-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "A futuristic city with flying cars, neon lights",
+          "img_resolution": "4k",
+          "aspect_ratio": "16:9"
+      }
+  )
+
+  data = response.json()
+  print(f"Generation ID: {data['generation_id']}")
+  print(f"Price: ${data['price']}")
+  ```
+
+  ```javascript JavaScript theme={null}
+  const response = await fetch('https://platform.runblob.io/v1/kling/o3-photo/generate', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      prompt: "A futuristic city with flying cars, neon lights",
+      img_resolution: "4k",
+      aspect_ratio: "16:9"
+    })
+  });
+
+  const data = await response.json();
+  console.log('Generation ID:', data.generation_id);
+  ```
+</CodeGroup>
+
+### Ответ
+
+```json theme={null}
+{
+  "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "pending",
+  "price": "0.0500"
+}
+```
+
+<ResponseField name="generation_id" type="string">
+  UUID задачи генерации для проверки статуса
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Начальный статус, всегда `"pending"`
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Сумма списания в USD (зависит от разрешения)
+</ResponseField>
+
+<Note>
+  Генерация обычно занимает 1–3 минуты. Используйте `generation_id` для [проверки статуса](/ru/api-reference/kling/o3-photo-status) или настройте [webhooks](/ru/api-reference/kling/o3-photo-webhooks).
+
+  **Эндпоинт статуса:** `GET /v1/kling/o3-photo/generations/{generation_id}`
+</Note>
+
+## Возможности генерации
+
+<AccordionGroup>
+  <Accordion icon="images" title="Референсные изображения">
+    **Используйте входные изображения для генерации по референсам:**
+
+    * `images_url`: URL референсов (HTTPS)
+    * `images_base64`: изображения в Base64
+    * **Максимум 10 изображений всего** (URL + base64 суммарно)
+    * **Нельзя совмещать** `images_url` и `images_base64` в одном запросе
+    * Поддерживаются JPEG, PNG, WEBP
+    * Максимум 10 MB на изображение
+    * AI использует их как визуальный референс
+  </Accordion>
+
+  <Accordion icon="expand" title="Варианты разрешения">
+    **Выбор качества изображения:**
+
+    * **1K:** быстрее, стандартное качество
+    * **2K:** больше деталей, рекомендуется для большинства задач
+    * **4K:** ультра-HD, для профессиональных работ (по умолчанию)
+  </Accordion>
+
+  <Accordion icon="crop" title="Соотношения сторон">
+    **9 вариантов соотношения сторон:**
+
+    * **1:1:** квадрат (по умолчанию)
+    * **Auto:** автоматическое определение
+    * Портрет: 9:16, 2:3, 3:4
+    * Ландшафт: 4:3, 3:2, 16:9, 21:9
+  </Accordion>
+
+  <Accordion icon="grid" title="Multi-Shots (экспериментально)">
+    **Несколько вариаций в одном изображении:**
+
+    * Установите `prefer_multi_shots: true`
+    * Создаёт листы дизайна персонажей, вариации, разные ракурсы
+    * Лучше всего работает с промптами вида "character design sheet", "product from different angles"
+    * Оптимально с 16:9 или 21:9
+  </Accordion>
+</AccordionGroup>
+
+## Ошибки в ответе
+
+<Tabs>
+  <Tab title="400 Bad Request">
+    ```json theme={null}
+    {
+      "detail": "Prompt must be between 1 and 2500 characters"
+    }
+    ```
+
+    Невалидные параметры запроса
+  </Tab>
+
+  <Tab title="402 Payment Required">
+    ```json theme={null}
+    {
+      "detail": "INSUFFICIENT_CREDITS"
+    }
+    ```
+
+    Недостаточно кредитов на аккаунте
+  </Tab>
+
+  <Tab title="422 Unprocessable Entity">
+    ```json theme={null}
+    {
+      "detail": "Invalid image format. Supported: JPEG, PNG, WEBP"
+    }
+    ```
+
+    Невалидные входные данные
+  </Tab>
+</Tabs>

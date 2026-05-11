@@ -1,0 +1,214 @@
+---
+title: "Коды ошибок Veo3 API и их обработка | Runblob"
+sidebarTitle: "Ошибки"
+description: "Полный справочник кодов ошибок Veo3, HTTP-статусов и рекомендаций по повторам. Стройте устойчивые пайплайны с понятной логикой восстановления."
+---
+
+<Info>
+  Все ошибки возвращают конкретные коды в поле `message` — удобно для программной обработки.
+</Info>
+
+## Категории ошибок
+
+<Tabs>
+  <Tab title="Ошибки пользователя">
+    Проблемы из-за невалидного запроса или нехватки ресурсов.
+
+    <AccordionGroup>
+      <Accordion icon="credit-card" title="INSUFFICIENT_CREDITS">
+        **Описание:** Недостаточно кредитов для выполнения запроса
+
+        **Решение:** Пополните баланс аккаунта
+
+        ```json theme={null}
+        {
+          "success": false,
+          "message": "INSUFFICIENT_CREDITS"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="question-circle" title="TASK_NOT_FOUND">
+        **Описание:** Задача с указанным ID не существует
+
+        **Решение:** Проверьте корректность ID задачи
+
+        ```json theme={null}
+        {
+          "detail": "TASK_NOT_FOUND"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="id-badge" title="INVALID_TASK_ID">
+        **Описание:** Неверный формат ID задачи (должен быть валидный UUID)
+
+        **Решение:** Используйте ID, возвращённый эндпоинтом generate
+      </Accordion>
+
+      <Accordion icon="image" title="INVALID_IMAGE">
+        **Описание:** Загруженный файл не является валидным изображением
+
+        **Решение:** Используйте файл в формате JPEG, PNG или WEBP
+      </Accordion>
+
+      <Accordion icon="weight-scale" title="IMAGE_TOO_LARGE">
+        **Описание:** Размер изображения превышает 20MB
+
+        **Решение:** Сожмите изображение или используйте меньший файл
+      </Accordion>
+
+      <Accordion icon="file-image" title="UNSUPPORTED_IMAGE_FORMAT">
+        **Описание:** Формат изображения не поддерживается
+
+        **Решение:** Конвертируйте в JPEG, PNG или WEBP
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Ошибки контента">
+    Проблемы с содержимым промпта или изображений.
+
+    <AccordionGroup>
+      <Accordion icon="shield-exclamation" title="UNSAFE_CONTENT">
+        **Описание:** Контент отклонён фильтрами безопасности Google
+
+        **Решение:** Измените промпт, исключив потенциально нежелательное содержимое
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "UNSAFE_CONTENT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="language" title="NON_ENGLISH_PROMPT">
+        **Описание:** Промпт содержит не-английский текст (ограничение Google Veo3)
+
+        **Решение:** Переведите промпт на английский
+      </Accordion>
+
+      <Accordion icon="user-shield" title="PROMINENT_PEOPLE_UPLOAD">
+        **Описание:** Изображение содержит узнаваемых известных людей
+
+        **Решение:** Используйте изображения без узнаваемых публичных персон
+      </Accordion>
+
+      <Accordion icon="user-check" title="PHOTOREAL_UPLOAD">
+        **Описание:** Изображение содержит фотореалистичных людей
+
+        **Решение:** Google случайным образом отклоняет \~50% таких изображений — попробуйте другие
+      </Accordion>
+
+      <Accordion icon="shield-slash" title="MODERATION_FAILED">
+        **Описание:** Контент отклонён системой модерации RunBlob
+
+        **Решение:** Измените контент в соответствии с нашими правилами
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+
+  <Tab title="Системные ошибки">
+    Технические проблемы на стороне RunBlob или Google.
+
+    <AccordionGroup>
+      <Accordion icon="clock" title="TIMEOUT">
+        **Описание:** Превышено максимальное время обработки (10 минут)
+
+        **Действие:** Кредиты возвращаются автоматически
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TIMEOUT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="wrench" title="MAINTENANCE">
+        **Описание:** Сервис временно недоступен из-за обслуживания
+
+        **Действие:** Подождите и повторите запрос позже
+      </Accordion>
+
+      <Accordion icon="google" title="GOOGLE_DECLINED">
+        **Описание:** Сервис Google отклонил запрос
+
+        **Действие:** Это системная ошибка — попробуйте снова или свяжитесь с поддержкой
+      </Accordion>
+
+      <Accordion icon="ban" title="TASK_FAILED">
+        **Описание:** Google прервал генерацию, обнаружив неподходящий контент в процессе
+
+        **Действие:** Измените промпт, чтобы избежать нарушений политики. Кредиты возвращаются автоматически
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+</Tabs>
+
+## Полный справочник ошибок
+
+<ResponseField name="INSUFFICIENT_CREDITS" type="User Error" icon="credit-card">
+  Недостаточно кредитов для выполнения запроса
+</ResponseField>
+
+<ResponseField name="NON_ENGLISH_PROMPT" type="Content Error" icon="language">
+  Промпт содержит не-английский текст (ограничение Google Veo3)
+</ResponseField>
+
+<ResponseField name="UNSAFE_CONTENT" type="Content Error" icon="shield-exclamation">
+  Контент отклонён фильтрами безопасности Google
+</ResponseField>
+
+<ResponseField name="PROMINENT_PEOPLE_UPLOAD" type="Content Error" icon="user-shield">
+  Изображение содержит узнаваемых известных людей
+</ResponseField>
+
+<ResponseField name="PHOTOREAL_UPLOAD" type="Content Error" icon="user-check">
+  Фотореалистичные люди (Google случайным образом отклоняет \~50% таких изображений)
+</ResponseField>
+
+<ResponseField name="MODERATION_FAILED" type="Content Error" icon="shield-slash">
+  Контент отклонён системой модерации RunBlob
+</ResponseField>
+
+<ResponseField name="GOOGLE_DECLINED" type="System Error" icon="google">
+  Сервис Google отклонил запрос
+</ResponseField>
+
+<ResponseField name="TASK_FAILED" type="System Error" icon="ban">
+  Google прервал генерацию из-за неподходящего контента в процессе
+</ResponseField>
+
+<ResponseField name="TASK_NOT_FOUND" type="User Error" icon="question-circle">
+  Задача с указанным ID не существует
+</ResponseField>
+
+<ResponseField name="INVALID_TASK_ID" type="User Error" icon="id-badge">
+  Неверный формат ID задачи (должен быть валидный UUID)
+</ResponseField>
+
+<ResponseField name="TIMEOUT" type="System Error" icon="clock">
+  Превышено максимальное время обработки (10 минут)
+</ResponseField>
+
+<ResponseField name="MAINTENANCE" type="System Error" icon="wrench">
+  Сервис временно недоступен из-за обслуживания
+</ResponseField>
+
+<ResponseField name="INVALID_IMAGE" type="User Error" icon="image">
+  Загруженный файл не является валидным изображением
+</ResponseField>
+
+<ResponseField name="IMAGE_TOO_LARGE" type="User Error" icon="weight-scale">
+  Размер изображения превышает 20MB
+</ResponseField>
+
+<ResponseField name="UNSUPPORTED_IMAGE_FORMAT" type="User Error" icon="file-image">
+  Формат изображения не поддерживается (только JPEG, PNG, WEBP)
+</ResponseField>
+
+<Warning>
+  Всегда обрабатывайте ошибки программно по кодам, а не по человекочитаемым сообщениям.
+</Warning>

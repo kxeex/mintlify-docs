@@ -1,0 +1,222 @@
+---
+title: "Webhooks для видео Kling AI | Runblob API"
+sidebarTitle: "Webhooks"
+description: "Подпишитесь на webhooks Kling AI для мгновенных колбэков при завершении или ошибке задач. Проверяйте подписи, откажитесь от polling, ускорьте пайплайн."
+---
+
+<Info>
+  Webhooks доставляют мгновенные уведомления о завершении или ошибке генерации видео. Без polling!
+</Info>
+
+## Руководство по настройке
+
+<Steps>
+  <Step title="Создайте webhook-эндпоинт">
+    Поднимите HTTPS-эндпоинт, принимающий POST-запросы.
+
+    ```python theme={null}
+    from flask import Flask, request, jsonify
+
+    app = Flask(__name__)
+
+    @app.route('/webhook', methods=['POST'])
+    def handle_webhook():
+        data = request.json
+        
+        if data['status'] == 'completed':
+            print(f"Video ready: {data['video_url']}")
+        else:
+            print(f"Generation failed: {data['generation_id']}")
+            
+        return jsonify({'status': 'received'}), 200
+    ```
+  </Step>
+
+  <Step title="Передайте URL webhook">
+    Укажите URL вашего webhook при создании задачи.
+
+    ```bash theme={null}
+    curl -X POST https://platform.runblob.io/v1/kling/generate \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "prompt": "A sunset over mountains",
+        "callback_url": "https://your-app.com/webhook"
+      }'
+    ```
+  </Step>
+
+  <Step title="Обработайте уведомления">
+    Ваш эндпоинт получит мгновенное уведомление по готовности задачи.
+  </Step>
+</Steps>
+
+## Структура payload
+
+<Tabs>
+  <Tab title="Success">
+    Отправляется при успешной генерации.
+
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "video_url": "https://cdn.runblob.io/videos/550e8400.mp4",
+      "completed_at": "2025-11-22T10:32:15Z"
+    }
+    ```
+
+    <ResponseField name="generation_id" type="string">
+      UUID завершённой задачи
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      Всегда `"completed"` при успехе
+    </ResponseField>
+
+    <ResponseField name="video_url" type="string">
+      Прямая ссылка для скачивания видео
+    </ResponseField>
+
+    <ResponseField name="completed_at" type="string">
+      Время завершения в ISO 8601
+    </ResponseField>
+  </Tab>
+
+  <Tab title="Failed">
+    Отправляется при ошибке генерации.
+
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "failed",
+      "completed_at": "2025-11-22T10:31:00Z"
+    }
+    ```
+
+    <ResponseField name="generation_id" type="string">
+      UUID неудачной задачи
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      Всегда `"failed"` при ошибке
+    </ResponseField>
+
+    <ResponseField name="completed_at" type="string">
+      Время сбоя в ISO 8601
+    </ResponseField>
+  </Tab>
+</Tabs>
+
+## Возможности надёжности
+
+<AccordionGroup>
+  <Accordion icon="repeat" title="Автоматические повторы">
+    **Политика повторов:** до 5 попыток с экспоненциальной задержкой
+
+    **Задержки:** 30 секунд, 60 секунд, 120 секунд, 240 секунд, 480 секунд
+
+    **Обработка отказа:** после 5 попыток webhook помечается как failed
+  </Accordion>
+
+  <Accordion icon="clock" title="Тайм-ауты">
+    **Тайм-аут запроса:** 30 секунд на webhook
+
+    **Тайм-аут соединения:** 10 секунд
+
+    **Рекомендация:** быстро отвечайте кодом 200
+  </Accordion>
+
+  <Accordion icon="shield-check" title="Безопасность">
+    **HTTPS обязателен:** URL webhook должен использовать HTTPS
+
+    **IP allowlist:** рассмотрите ограничение по IP RunBlob
+
+    **Валидация:** всегда проверяйте generation\_id в обработчике
+  </Accordion>
+</AccordionGroup>
+
+## Примеры реализации
+
+<CodeGroup>
+  ```python Flask theme={null}
+  from flask import Flask, request, jsonify
+  import logging
+
+  app = Flask(__name__)
+  logging.basicConfig(level=logging.INFO)
+
+  @app.route('/webhook', methods=['POST'])
+  def kling_webhook():
+      try:
+          data = request.json
+          generation_id = data.get('generation_id')
+          
+          if data.get('status') == 'completed':
+              video_url = data.get('video_url')
+              logging.info(f"Video ready for {generation_id}: {video_url}")
+              # Process successful generation
+              process_video(generation_id, video_url)
+          else:
+              logging.error(f"Generation failed for {generation_id}")
+              # Handle failure
+              handle_failure(generation_id)
+          
+          return jsonify({'status': 'received'}), 200
+      except Exception as e:
+          logging.error(f"Webhook error: {str(e)}")
+          return jsonify({'error': 'Internal error'}), 500
+
+  def process_video(generation_id, video_url):
+      # Your video processing logic here
+      pass
+
+  def handle_failure(generation_id):
+      # Your error handling logic here
+      pass
+  ```
+
+  ```javascript Express.js theme={null}
+  const express = require('express');
+  const app = express();
+
+  app.use(express.json());
+
+  app.post('/webhook', (req, res) => {
+    try {
+      const { status, generation_id, video_url } = req.body;
+      
+      if (status === 'completed') {
+        console.log(`Video ready for ${generation_id}: ${video_url}`);
+        // Process successful generation
+        processVideo(generation_id, video_url);
+      } else {
+        console.error(`Generation failed for ${generation_id}`);
+        // Handle failure
+        handleFailure(generation_id);
+      }
+      
+      res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
+
+  function processVideo(generationId, videoUrl) {
+    // Your video processing logic here
+  }
+
+  function handleFailure(generationId) {
+    // Your error handling logic here
+  }
+
+  app.listen(3000, () => {
+    console.log('Webhook server running on port 3000');
+  });
+  ```
+</CodeGroup>
+
+<Warning>
+  **Важно:** всегда быстро возвращайте код 200, чтобы подтвердить получение. Тяжёлую обработку выполняйте асинхронно.
+</Warning>
