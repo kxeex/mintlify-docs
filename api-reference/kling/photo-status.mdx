@@ -1,82 +1,98 @@
 ---
-title: "GET /v1/kling/o1-photo/generations/{id} — Check Status"
-sidebarTitle: "Check Status"
-description: "Poll the status of a Kling O1 photo generation task. Returns the current state and, when complete, a direct URL to the generated image."
+title: "Check Kling O1 Photo status | Runblob API"
+sidebarTitle: "Status"
+description: "Poll GET /v1/kling/o1-photo/generations/{id} to monitor Kling O1 Photo image jobs and retrieve final image URLs when generation completes."
 ---
-
-After submitting a generation request, use this endpoint to check whether your image is still pending, actively processing, complete, or failed. Poll every few seconds until the status is `completed` or `failed`. Tasks time out after 15 minutes; failed tasks include a machine-readable error code in the `message` field.
-
-**Base URL:** `https://platform.runblob.io`
 
 ## GET /v1/kling/o1-photo/generations/{generation_id}
 
-Check the current status of your image generation task.
-
-### Path parameters
-
 <ParamField path="generation_id" type="string" required>
-  Generation UUID returned from the [generate endpoint](/api-reference/kling/photo-generate).
+  Generation UUID returned from the generate endpoint
 </ParamField>
 
-### Status values
+<Accordion title="Status Values">
+  <ResponseField name="pending" type="string">
+    Task is in queue waiting to be processed
+  </ResponseField>
 
-<ResponseField name="pending" type="string">
-  Task is in queue waiting to be processed.
-</ResponseField>
+  <ResponseField name="processing" type="string">
+    Image is currently being generated
+  </ResponseField>
 
-<ResponseField name="processing" type="string">
-  Image is currently being generated.
-</ResponseField>
+  <ResponseField name="completed" type="string">
+    Image generation completed successfully
+  </ResponseField>
 
-<ResponseField name="completed" type="string">
-  Image generation completed successfully.
-</ResponseField>
-
-<ResponseField name="failed" type="string">
-  Image generation failed with an error. See the `message` field for the error code.
-</ResponseField>
-
-### Request example
-
-```bash cURL
-curl -X GET https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9 \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
-
-### Response examples
+  <ResponseField name="failed" type="string">
+    Image generation failed with error
+  </ResponseField>
+</Accordion>
 
 <CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9 -H "Authorization: Bearer YOUR_API_KEY"
+  ```
 
-```json Completed
-{
-  "generation_id": "photo-550e8400-e29b-41d4-a716",
-  "status": "completed",
-  "prompt": "A futuristic city with flying cars...",
-  "image_url": "https://cdn.example.com/photos/photo-550e8400.png",
-  "model": "kling-o1-photo"
-}
-```
+  ```python Python theme={null}
+  import requests
 
-```json Failed
-{
-  "generation_id": "photo-550e8400-e29b-41d4-a716",
-  "status": "failed",
-  "image_url": null,
-  "model": "kling-o1-photo",
-  "message": "CONTENT_POLICY_VIOLATION"
-}
-```
+  response = requests.get(
+      "https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
+  ```
 
-```json Processing
-{
-  "generation_id": "photo-550e8400-e29b-41d4-a716",
-  "status": "processing",
-  "model": "kling-o1-photo"
-}
-```
+  ```javascript JavaScript theme={null}
+  const response = await fetch(
+    'https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9',
+    {
+      headers: {
+        'Authorization': 'Bearer YOUR_API_KEY'
+      }
+    }
+  );
 
+  const data = await response.json();
+  console.log(data);
+  ```
 </CodeGroup>
 
+<Tabs>
+  <Tab title="Completed">
+    ```json theme={null}
+    {
+      "generation_id": "photo-550e8400-e29b-41d4-a716",
+      "status": "completed",
+      "prompt": "A futuristic city with flying cars...",
+      "image_url": "https://cdn.example.com/photos/photo-550e8400.png",
+      "model": "kling-o1-photo"
+    }
+    ```
+  </Tab>
+
+  <Tab title="Failed">
+    ```json theme={null}
+    {
+      "generation_id": "photo-550e8400-e29b-41d4-a716",
+      "status": "failed",
+      "image_url": null,
+      "model": "kling-o1-photo",
+      "message": "CONTENT_POLICY_VIOLATION"
+    }
+    ```
+  </Tab>
+
+  <Tab title="Processing">
+    ```json theme={null}
+    {
+      "generation_id": "photo-550e8400-e29b-41d4-a716",
+      "status": "processing",
+      "model": "kling-o1-photo"
+    }
+    ```
+  </Tab>
+</Tabs>
+
 <Warning>
-  Tasks time out after 15 minutes. Failed tasks return specific error codes in the `message` field. See [Error Codes](/api-reference/kling/photo-errors) for the full reference.
+  Tasks timeout after 15 minutes. Failed tasks return specific error codes in the `message` field.
 </Warning>

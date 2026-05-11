@@ -1,42 +1,68 @@
 ---
-title: "GET /v1/kling/o3-photo/generations/{id} — Check Status"
-sidebarTitle: "Check Status"
-description: "Retrieve the current status of a Kling O3 photo generation task. Returns the state, prompt, and image URL when generation completes."
+title: "Check Kling O3 Photo status | Runblob API"
+sidebarTitle: "Status"
+description: "Poll GET /v1/kling/o3-photo/generations/{id} to monitor Kling O3 Photo image jobs and retrieve final image URLs when generation completes."
 ---
 
-After submitting a generation request, poll this endpoint every 3–5 seconds to track progress. The task moves from `pending` to `processing` in 10–30 seconds, then to `completed` or `failed` within 1–3 minutes. For production applications, use [webhooks](/api-reference/kling/o3-photo-webhooks) instead of polling to reduce latency and avoid rate limits.
-
-**Base URL:** `https://platform.runblob.io`
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
 
 ## GET /v1/kling/o3-photo/generations/{generation_id}
 
-Retrieve the current status and result of an image generation task.
-
-### Path parameters
-
 <ParamField path="generation_id" type="string" required>
-  The unique identifier returned from the [generate endpoint](/api-reference/kling/o3-photo-generate).
+  The unique identifier returned from the generate request
 </ParamField>
 
-### Status values
+<Accordion title="Status Values" icon="list">
+  * **`pending`** - Task created, waiting in queue
+  * **`processing`** - Image is being generated
+  * **`completed`** - Generation finished, image ready
+  * **`failed`** - Generation failed (see webhook for error details)
+</Accordion>
 
-- **`pending`** — Task created, waiting in queue
-- **`processing`** — Image is being generated
-- **`completed`** — Generation finished, image ready
-- **`failed`** — Generation failed (see [webhook payload](/api-reference/kling/o3-photo-webhooks) for error details)
+<CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e29b-41d4-a716-446655440000 -H "Authorization: Bearer YOUR_API_KEY"
+  ```
 
-### Request example
+  ```python Python theme={null}
+  import requests
 
-```bash cURL
-curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e29b-41d4-a716-446655440000 \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
+  response = requests.get(
+      "https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e29b-41d4-a716-446655440000",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
 
-## Response examples
+  data = response.json()
+  print(f"Status: {data['status']}")
+  if data['status'] == 'completed':
+      print(f"Image URL: {data['image_url']}")
+  ```
+
+  ```javascript JavaScript theme={null}
+  const response = await fetch(
+    'https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e29b-41d4-a716-446655440000',
+    {
+      headers: {
+        'Authorization': 'Bearer YOUR_API_KEY'
+      }
+    }
+  );
+
+  const data = await response.json();
+  console.log('Status:', data.status);
+  if (data.status === 'completed') {
+    console.log('Image URL:', data.image_url);
+  }
+  ```
+</CodeGroup>
+
+## Response Examples
 
 <Tabs>
   <Tab title="Pending/Processing">
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "processing",
@@ -46,15 +72,18 @@ curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e
     }
     ```
 
-    Keep polling this endpoint every 3–5 seconds until status changes to `completed` or `failed`.
+    <Note>
+      Keep polling this endpoint every 3-5 seconds until status changes to `completed` or `failed`.
 
-    **Expected timeline:**
-    - `pending` → `processing`: 10–30 seconds
-    - `processing` → `completed`: 1–3 minutes
+      **Expected timeline:**
+
+      * `pending` → `processing`: 10-30 seconds
+      * `processing` → `completed`: 1-3 minutes
+    </Note>
   </Tab>
 
   <Tab title="Completed">
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "completed",
@@ -64,13 +93,13 @@ curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e
     }
     ```
 
-    <Warning>
-      The `image_url` is a direct link to the generated image. Download and save it to your own storage — CDN links may expire after 24 hours.
-    </Warning>
+    <Note>
+      The `image_url` is a direct link to the generated image. Download and save it to your storage as CDN links may expire after 24 hours.
+    </Note>
   </Tab>
 
   <Tab title="Failed">
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "failed",
@@ -80,52 +109,54 @@ curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e
     }
     ```
 
-    For detailed error information, check your [webhook payload](/api-reference/kling/o3-photo-webhooks) if configured, or refer to [error codes](/api-reference/kling/o3-photo-errors).
+    <Warning>
+      For detailed error information, check your [webhook payload](/api-reference/kling/o3-photo-webhooks) if configured, or refer to [error codes](/api-reference/kling/o3-photo-errors).
+    </Warning>
   </Tab>
 </Tabs>
 
-## Response fields
+## Response Fields
 
 <ResponseField name="generation_id" type="string">
-  Unique identifier for this generation.
+  Unique identifier for this generation
 </ResponseField>
 
 <ResponseField name="status" type="string">
-  Current status: `pending`, `processing`, `completed`, or `failed`.
+  Current status: `pending`, `processing`, `completed`, or `failed`
 </ResponseField>
 
 <ResponseField name="prompt" type="string">
-  The original text prompt used for generation.
+  The original text prompt used for generation
 </ResponseField>
 
 <ResponseField name="image_url" type="string | null">
-  Direct URL to the generated image. Only available when status is `completed`. `null` otherwise.
+  Direct URL to the generated image (only available when status is `completed`)
 </ResponseField>
 
 <ResponseField name="model" type="string">
-  Model identifier: `kling_o3_photo`.
+  Model identifier: `kling_o3_photo`
 </ResponseField>
 
-## Polling best practices
+## Polling Best Practices
 
 <Steps>
-  <Step title="Start polling after generation">
-    Wait 5–10 seconds before your first status check to give the system time to queue the task.
+  <Step title="Start Polling After Generation">
+    Wait 5-10 seconds before your first status check to give the system time to queue the task
   </Step>
 
-  <Step title="Use appropriate intervals">
-    Poll every 3–5 seconds. Faster polling won't speed up generation and may hit rate limits.
+  <Step title="Use Appropriate Intervals">
+    Poll every 3-5 seconds. Faster polling won't speed up generation and may hit rate limits
   </Step>
 
-  <Step title="Set a timeout">
-    Stop polling after 5 minutes. If still not completed, assume failure and check error logs.
+  <Step title="Set a Timeout">
+    Stop polling after 5 minutes. If still not completed, assume failure and check error logs
   </Step>
 
-  <Step title="Use webhooks for production">
-    For production apps, use [webhooks](/api-reference/kling/o3-photo-webhooks) instead of polling to reduce latency and API calls.
+  <Step title="Use Webhooks for Production">
+    For production apps, use [webhooks](/api-reference/kling/o3-photo-webhooks) instead of polling to reduce latency and API calls
   </Step>
 </Steps>
 
 <Warning>
-  **Rate limits:** Maximum 60 status checks per minute per API key. Use webhooks to avoid hitting this limit.
+  **Rate Limits:** Maximum 60 status checks per minute per API key. Use webhooks to avoid hitting this limit.
 </Warning>

@@ -1,104 +1,152 @@
 ---
-title: "POST /v1/kling/o1-photo/generate — Kling O1 Photo"
-sidebarTitle: "Generate Image"
-description: "Create a Kling O1 photo generation task from a text prompt. Supports 1K/2K resolution, 8 aspect ratios, and optional reference images via URL or base64."
+title: "Generate image with Kling O1 Photo API | Runblob"
+sidebarTitle: "Generate"
+description: "Create high-fidelity images from text or reference prompts using Kling O1 Photo. POST /v1/kling/o1-photo/generate for fast, photorealistic results."
 ---
 
-The Kling O1 Photo generate endpoint accepts a text prompt and returns a `generation_id` you can use to poll for the result or receive a webhook notification when the image is ready. Generation typically completes in 1–2 minutes. The price is $0.029 per image and is charged at submission time.
-
-**Base URL:** `https://platform.runblob.io`
+<Info>
+  **Base URL:** `https://platform.runblob.io`
+</Info>
 
 ## POST /v1/kling/o1-photo/generate
 
-Creates an image generation task from a text description using the Kling O1 Photo model.
+Submits an asynchronous Kling O1 Photo job. Accepts up to 5 reference images (URLs or base64) and returns a `generation_id` to poll or wait for via webhook.
 
-### Request parameters
-
-<ParamField body="prompt" type="string" required>
-  Text description of the image (1–2500 characters).
+<ParamField path="prompt" type="string" required>
+  Text description of the image (1-2500 characters)
 </ParamField>
 
-<ParamField body="images_url" type="array">
-  Array of up to 5 image URLs for reference-based generation. Images must be accessible via HTTPS. Supports JPEG, PNG, and WEBP formats up to 10 MB each.
+<ParamField path="images_url" type="array">
+  Array of up to 5 image URLs for reference-based generation
 </ParamField>
 
-<ParamField body="images_base64" type="array">
-  Array of up to 5 base64-encoded images for reference-based generation. Supports JPEG, PNG, and WEBP formats up to 10 MB each.
+<ParamField path="images_base64" type="array">
+  Array of up to 5 base64-encoded images for reference-based generation
 </ParamField>
 
-<ParamField body="img_resolution" type="string" default="2k">
-  Image resolution. Available options:
-  - `"1k"` — Faster generation, standard quality
-  - `"2k"` — Higher detail, recommended for most use cases
+<ParamField path="img_resolution" type="string" default="2k">
+  Image resolution: `"1k"` or `"2k"`
 </ParamField>
 
-<ParamField body="aspect_ratio" type="string" default="1:1">
+<ParamField path="aspect_ratio" type="string" default="1:1">
   Image aspect ratio. Available options:
-  - `"9:16"` — Vertical portrait
-  - `"2:3"` — Vertical
-  - `"3:4"` — Vertical
-  - `"1:1"` — Square (default)
-  - `"4:3"` — Horizontal
-  - `"3:2"` — Horizontal
-  - `"16:9"` — Widescreen
-  - `"21:9"` — Ultra-wide
+
+  * `"9:16"` - Vertical portrait
+  * `"2:3"` - Vertical
+  * `"3:4"` - Vertical
+  * `"1:1"` - Square (default)
+  * `"4:3"` - Horizontal
+  * `"3:2"` - Horizontal
+  * `"16:9"` - Widescreen
+  * `"21:9"` - Ultra-wide
 </ParamField>
 
-<ParamField body="callback_url" type="string">
-  Webhook URL for completion notifications. Must use HTTPS. See [Webhooks](/api-reference/kling/photo-webhooks) for payload details.
+<ParamField path="callback_url" type="string">
+  Webhook URL for completion notifications
 </ParamField>
-
-### Request examples
 
 <CodeGroup>
+  ```bash Simple Generation theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
+      "img_resolution": "2k",
+      "aspect_ratio": "16:9"
+    }'
+  ```
 
-```bash Simple generation
-curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "A futuristic city with flying cars, neon lights, cyberpunk style",
-    "img_resolution": "2k",
-    "aspect_ratio": "16:9"
-  }'
-```
+  ```bash With Reference Images (URLs) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Combine these images into a beautiful collage with a sunset theme",
+      "images_url": [
+        "https://your-storage.com/image1.jpg",
+        "https://your-storage.com/image2.jpg",
+        "https://your-storage.com/image3.jpg"
+      ],
+      "img_resolution": "2k",
+      "aspect_ratio": "1:1",
+      "callback_url": "https://your-app.com/webhooks/kling-photo"
+    }'
+  ```
 
-```bash With reference images (URLs)
-curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "Combine these images into a beautiful collage with a sunset theme",
-    "images_url": [
-      "https://your-storage.com/image1.jpg",
-      "https://your-storage.com/image2.jpg",
-      "https://your-storage.com/image3.jpg"
-    ],
-    "img_resolution": "2k",
-    "aspect_ratio": "1:1"
-  }'
-```
+  ```bash With Reference Images (Base64) theme={null}
+  curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "prompt": "Combine these images into a beautiful collage",
+      "images_base64": [
+        "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+        "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+      ],
+      "img_resolution": "2k",
+      "aspect_ratio": "1:1"
+    }'
+  ```
 
-```bash With reference images (Base64)
-curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "Combine these images into a beautiful collage",
-    "images_base64": [
-      "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
-      "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
-    ],
-    "img_resolution": "2k",
-    "aspect_ratio": "1:1"
-  }'
-```
+  ```python Python theme={null}
+  import requests
 
+  # Simple generation
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "A futuristic city with flying cars, neon lights",
+          "img_resolution": "2k",
+          "aspect_ratio": "16:9"
+      }
+  )
+
+  # With reference images (URLs)
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Combine these images into a beautiful collage",
+          "images_url": [
+              "https://your-storage.com/image1.jpg",
+              "https://your-storage.com/image2.jpg"
+          ],
+          "img_resolution": "2k",
+          "aspect_ratio": "1:1"
+      }
+  )
+
+  # With reference images (Base64)
+  response = requests.post(
+      "https://platform.runblob.io/v1/kling/o1-photo/generate",
+      headers={
+          "Authorization": "Bearer YOUR_API_KEY",
+          "Content-Type": "application/json"
+      },
+      json={
+          "prompt": "Combine these images into a beautiful collage",
+          "images_base64": [
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+          ],
+          "img_resolution": "2k",
+          "aspect_ratio": "1:1"
+      }
+  )
+  ```
 </CodeGroup>
 
 ### Response
 
-```json
+```json theme={null}
 {
   "generation_id": "photo-550e8400-e29b-41d4-a716",
   "status": "pending",
@@ -107,48 +155,48 @@ curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
 ```
 
 <ResponseField name="generation_id" type="string">
-  UUID of the generation task. Use this to [check status](/api-reference/kling/photo-status) or match against webhook payloads.
+  UUID of the generation task for status checking
 </ResponseField>
 
 <ResponseField name="status" type="string">
-  Initial status, always `"pending"`.
+  Initial status, always `"pending"`
 </ResponseField>
 
 <ResponseField name="price" type="string">
-  Amount charged in USD ($0.029 per image).
+  Amount charged in USD (\$0.029 per image)
 </ResponseField>
 
 <Note>
-  Image generation typically takes 1–2 minutes. Use the `generation_id` to [check status](/api-reference/kling/photo-status) or set up [webhooks](/api-reference/kling/photo-webhooks) for notifications.
+  Image generation typically takes 1-2 minutes. Use the `generation_id` to [check status](/api-reference/kling/photo-status) or set up [webhooks](/api-reference/kling/photo-webhooks) for notifications.
 
   **Check status:** `GET /v1/kling/o1-photo/generations/{generation_id}`
 </Note>
 
-## Generation features
+## Generation Features
 
 <AccordionGroup>
-  <Accordion title="Reference images">
-    Use up to 5 input images (total from both sources):
+  <Accordion icon="images" title="Reference Images">
+    **Use up to 5 input images (total from both sources):**
 
-    - `images_url`: Provide URLs of reference images (HTTPS)
-    - `images_base64`: Provide base64-encoded images
-    - Supports JPEG, PNG, WEBP formats
-    - AI will use them as visual reference for generation
-    - Maximum 10 MB per image
+    * `images_url`: Provide URLs of reference images (HTTPS)
+    * `images_base64`: Provide base64-encoded images
+    * Supports JPEG, PNG, WEBP formats
+    * AI will use them as visual reference for generation
+    * Maximum 10 MB per image
   </Accordion>
 
-  <Accordion title="Resolution options">
-    Choose image quality:
+  <Accordion icon="expand" title="Resolution Options">
+    **Choose image quality:**
 
-    - **1K:** Faster generation, standard quality
-    - **2K:** Higher detail, recommended for most use cases
+    * **1K:** Faster generation, standard quality
+    * **2K:** Higher detail, recommended for most use cases
   </Accordion>
 
-  <Accordion title="Aspect ratios">
-    8 aspect ratio options:
+  <Accordion icon="crop" title="Aspect Ratios">
+    **8 aspect ratio options:**
 
-    - Portrait formats: 9:16, 2:3, 3:4
-    - Square: 1:1
-    - Landscape formats: 4:3, 3:2, 16:9, 21:9
+    * Portrait formats: 9:16, 2:3, 3:4
+    * Square: 1:1
+    * Landscape formats: 4:3, 3:2, 16:9, 21:9
   </Accordion>
 </AccordionGroup>

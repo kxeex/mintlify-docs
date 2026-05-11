@@ -1,18 +1,20 @@
 ---
-title: "Kling O3 Photo webhook notifications"
+title: "Kling O3 Photo webhooks | Runblob API"
 sidebarTitle: "Webhooks"
-description: "Receive instant POST notifications when Kling O3 photo generation tasks complete, fail, or time out — without polling the status endpoint."
+description: "Receive instant HTTPS callbacks when Kling O3 Photo image jobs complete, fail, or timeout. Skip polling and automate your image pipelines end-to-end."
 ---
 
-Webhooks provide instant notifications when your image generation tasks complete, fail, or time out. Instead of polling the status endpoint repeatedly, you supply a `callback_url` when creating a generation and RunBlob sends a POST request to that URL as soon as the task finishes.
+<Info>
+  Webhooks deliver completion, failure, and timeout events to your endpoint so you don't have to poll.
+</Info>
 
-## Setup guide
+## Setup Guide
 
 <Steps>
-  <Step title="Create a webhook endpoint">
+  <Step title="Create Webhook Endpoint">
     Set up an HTTPS endpoint that can receive POST requests.
 
-    ```python Flask example
+    ```python theme={null}
     from flask import Flask, request, jsonify
 
     app = Flask(__name__)
@@ -30,10 +32,10 @@ Webhooks provide instant notifications when your image generation tasks complete
     ```
   </Step>
 
-  <Step title="Add the webhook URL to your generation request">
+  <Step title="Add Webhook URL">
     Include your webhook URL when creating a generation task.
 
-    ```bash cURL
+    ```bash theme={null}
     curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
       -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
@@ -45,18 +47,18 @@ Webhooks provide instant notifications when your image generation tasks complete
     ```
   </Step>
 
-  <Step title="Handle notifications">
-    Your endpoint receives an instant POST notification when the task completes, fails, or times out.
+  <Step title="Handle Notifications">
+    Your endpoint will receive instant notifications when tasks complete.
   </Step>
 </Steps>
 
-## Payload structure
+## Payload Structure
 
 <Tabs>
   <Tab title="Success">
     Sent when image generation completes successfully.
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "completed",
@@ -67,26 +69,26 @@ Webhooks provide instant notifications when your image generation tasks complete
     ```
 
     <ResponseField name="status" type="string">
-      Always `"completed"` for successful generations.
+      Always `"completed"` for successful generations
     </ResponseField>
 
     <ResponseField name="generation_id" type="string">
-      UUID of the completed task.
+      UUID of the completed task
     </ResponseField>
 
     <ResponseField name="image_url" type="string">
-      Direct download URL for the generated image.
+      Direct download URL for the generated image
     </ResponseField>
 
     <ResponseField name="message" type="null">
-      Always `null` for successful generations.
+      Always `null` for successful generations
     </ResponseField>
   </Tab>
 
   <Tab title="Failed">
-    Sent when image generation fails with a specific error code.
+    Sent when image generation fails with specific error codes.
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "failed",
@@ -97,22 +99,22 @@ Webhooks provide instant notifications when your image generation tasks complete
     ```
 
     <ResponseField name="status" type="string">
-      Always `"failed"` for failed generations.
+      Always `"failed"` for failed generations
     </ResponseField>
 
     <ResponseField name="message" type="string">
-      Machine-readable error code. See [Error Codes](/api-reference/kling/o3-photo-errors) for the full reference.
+      Machine-readable error code (see [Error Codes](/api-reference/kling/o3-photo-errors))
     </ResponseField>
 
     <ResponseField name="image_url" type="null">
-      Always `null` for failed tasks.
+      Always `null` for failed tasks
     </ResponseField>
   </Tab>
 
   <Tab title="Timeout">
-    Sent when the generation exceeds the 15-minute limit.
+    Sent when generation exceeds the 15-minute limit.
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "failed",
@@ -128,72 +130,116 @@ Webhooks provide instant notifications when your image generation tasks complete
   </Tab>
 </Tabs>
 
-## Reliability features
+## Reliability Features
 
 <AccordionGroup>
-  <Accordion title="Automatic retries">
-    - **Retry policy:** Up to 5 attempts with 30-second intervals
-    - **Backoff strategy:** Linear backoff between retries
-    - **Failure handling:** After 5 failed attempts, the webhook is marked as failed
+  <Accordion icon="repeat" title="Automatic Retries">
+    **Retry Policy:** Up to 5 attempts with 30-second intervals
+
+    **Backoff Strategy:** Linear backoff between retries
+
+    **Failure Handling:** After 5 failed attempts, the webhook is marked as failed
   </Accordion>
 
-  <Accordion title="Timeout handling">
-    - **Request timeout:** 30 seconds per webhook request
-    - **Connection timeout:** 10 seconds to establish connection
-    - **Best practice:** Respond quickly with a 200 status code
+  <Accordion icon="clock" title="Timeout Handling">
+    **Request Timeout:** 30 seconds per webhook request
+
+    **Connection Timeout:** 10 seconds to establish connection
+
+    **Best Practice:** Respond quickly with a 200 status code
   </Accordion>
 
-  <Accordion title="Security">
-    - **HTTPS required:** All webhook URLs must use HTTPS
-    - **IP allowlist:** Consider restricting access to RunBlob's IP ranges
-    - **Validation:** Always validate the `generation_id` in your webhook handler
+  <Accordion icon="shield-check" title="Security">
+    **HTTPS Required:** All webhook URLs must use HTTPS
+
+    **IP Allowlist:** Consider restricting access to RunBlob's IP ranges
+
+    **Validation:** Always validate the generation\_id in your webhook handler
   </Accordion>
 </AccordionGroup>
 
-## Example implementations
+## Example Implementations
 
 <CodeGroup>
+  ```python Flask theme={null}
+  from flask import Flask, request, jsonify
+  import logging
 
-```python Flask
-from flask import Flask, request, jsonify
-import logging
+  app = Flask(__name__)
+  logging.basicConfig(level=logging.INFO)
 
-app = Flask(__name__)
-logging.basicConfig(level=logging.INFO)
+  @app.route('/webhook/o3-photo', methods=['POST'])
+  def o3_photo_webhook():
+      try:
+          data = request.json
+          generation_id = data.get('generation_id')
+          
+          if data.get('status') == 'completed':
+              image_url = data.get('image_url')
+              logging.info(f"Image ready for {generation_id}: {image_url}")
+              # Process successful generation
+              process_image(generation_id, image_url)
+          else:
+              error_code = data.get('message')
+              logging.error(f"Generation failed for {generation_id}: {error_code}")
+              # Handle failure
+              handle_failure(generation_id, error_code)
+          
+          return jsonify({'status': 'received'}), 200
+      except Exception as e:
+          logging.error(f"Webhook error: {str(e)}")
+          return jsonify({'error': 'Internal error'}), 500
 
-@app.route('/webhook/o3-photo', methods=['POST'])
-def o3_photo_webhook():
-    try:
-        data = request.json
-        generation_id = data.get('generation_id')
-        
-        if data.get('status') == 'completed':
-            image_url = data.get('image_url')
-            logging.info(f"Image ready for {generation_id}: {image_url}")
-            # Process successful generation
-            process_image(generation_id, image_url)
-        else:
-            error_code = data.get('message')
-            logging.error(f"Generation failed for {generation_id}: {error_code}")
-            # Handle failure
-            handle_failure(generation_id, error_code)
-        
-        return jsonify({'status': 'received'}), 200
-    except Exception as e:
-        logging.error(f"Webhook error: {str(e)}")
-        return jsonify({'error': 'Internal error'}), 500
+  def process_image(generation_id, image_url):
+      # Your image processing logic here
+      pass
 
-def process_image(generation_id, image_url):
-    # Your image processing logic here
-    pass
+  def handle_failure(generation_id, error_code):
+      # Your error handling logic here
+      pass
+  ```
 
-def handle_failure(generation_id, error_code):
-    # Your error handling logic here
-    pass
-```
+  ```javascript Express.js theme={null}
+  const express = require('express');
+  const app = express();
 
+  app.use(express.json());
+
+  app.post('/webhook/o3-photo', (req, res) => {
+    try {
+      const { status, generation_id, image_url, message } = req.body;
+      
+      if (status === 'completed') {
+        console.log(`Image ready for ${generation_id}: ${image_url}`);
+        // Process successful generation
+        processImage(generation_id, image_url);
+      } else {
+        console.error(`Generation failed for ${generation_id}: ${message}`);
+        // Handle failure
+        handleFailure(generation_id, message);
+      }
+      
+      res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
+
+  function processImage(generationId, imageUrl) {
+    // Your image processing logic here
+  }
+
+  function handleFailure(generationId, errorCode) {
+    // Your error handling logic here
+  }
+
+  app.listen(3000, () => {
+    console.log('Webhook server running on port 3000');
+  });
+  ```
 </CodeGroup>
 
 <Warning>
-  Always return a 200 status code quickly to acknowledge receipt. Perform heavy processing asynchronously to avoid timeouts.
+  **Important:** Always return a 200 status code quickly to acknowledge receipt. Perform heavy processing asynchronously to avoid timeouts.
 </Warning>

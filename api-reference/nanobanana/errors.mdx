@@ -1,14 +1,14 @@
 ---
-title: "Nano Banana API Error Codes and Solutions"
-sidebarTitle: "Error Codes"
-description: "All Nano Banana image generation error codes with descriptions and solutions — including HTTP status codes, validation errors, and automatic refund conditions."
+title: "Nano Banana API error codes | Runblob"
+sidebarTitle: "Errors"
+description: "Reference Nano Banana error codes, HTTP status responses, and retry guidance. Build resilient Gemini-powered image pipelines with clear recovery paths."
 ---
 
-When a Nano Banana generation fails, the `message` field in the status response or webhook payload contains a machine-readable error code. Use these codes for programmatic error handling.
+## Error Response Format
 
-## Error response format
+When a generation fails, the `message` field contains the error code:
 
-```json
+```json theme={null}
 {
   "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
   "status": "failed",
@@ -18,42 +18,45 @@ When a Nano Banana generation fails, the `message` field in the status response 
 }
 ```
 
-## Error codes
+## Error Codes
 
-| Code | Description | Solution |
-|---|---|---|
-| `INSUFFICIENT_CREDITS` | Not enough balance | Top up your account at the dashboard |
-| `MODERATION_FAILED` | Content blocked by safety filters | Modify your prompt |
-| `API_ERROR` | External API error | Retry the request |
-| `TASK_FAILED` | Internal generation error | Retry the request |
-| `TIMEOUT` | Generation took too long | Retry with a simpler prompt |
-| `INVALID_IMAGE` | Invalid input image | Check image format and encoding |
-| `IMAGE_TOO_LARGE` | Image exceeds 20MB limit | Compress the image |
-| `UNSUPPORTED_IMAGE_FORMAT` | Wrong image format | Use JPEG, PNG, or WEBP |
+| Code                       | Description                       | Solution                    |
+| -------------------------- | --------------------------------- | --------------------------- |
+| `INSUFFICIENT_CREDITS`     | Not enough balance                | Top up your account         |
+| `MODERATION_FAILED`        | Content blocked by safety filters | Modify your prompt          |
+| `API_ERROR`                | External API error                | Retry the request           |
+| `TASK_FAILED`              | Internal generation error         | Retry the request           |
+| `TIMEOUT`                  | Generation took too long          | Retry with simpler prompt   |
+| `INVALID_IMAGE`            | Invalid input image               | Check image format/encoding |
+| `IMAGE_TOO_LARGE`          | Image exceeds 20MB limit          | Compress the image          |
+| `UNSUPPORTED_IMAGE_FORMAT` | Wrong image format                | Use JPEG, PNG, or WEBP      |
 
-## HTTP status codes
+## HTTP Status Codes
 
-| Status | Description |
-|---|---|
-| `201` | Generation created successfully |
-| `400` | Invalid request parameters |
-| `401` | Invalid or missing API key |
-| `402` | Insufficient credits |
-| `404` | Generation not found |
-| `500` | Internal server error |
+| Status | Description                     |
+| ------ | ------------------------------- |
+| `201`  | Generation created successfully |
+| `400`  | Invalid request parameters      |
+| `401`  | Invalid or missing API key      |
+| `402`  | Insufficient credits            |
+| `404`  | Generation not found            |
+| `500`  | Internal server error           |
 
-## Validation errors
+## Request Validation Errors
 
-**Invalid model/quality combination:**
-```json
+### Invalid Model/Quality Combination
+
+```json theme={null}
 {
   "detail": "Quality 2k/4k is only available for Pro and V2 models"
 }
 ```
-Use `quality: "2k"` or `quality: "4k"` only with `model: "pro"` or `model: "v2"`.
 
-**Invalid prompt length:**
-```json
+**Solution:** Use `quality` parameter only with `model: "pro"` or `model: "v2"`
+
+### Invalid Prompt Length
+
+```json theme={null}
 {
   "detail": [
     {
@@ -64,10 +67,12 @@ Use `quality: "2k"` or `quality: "4k"` only with `model: "pro"` or `model: "v2"`
   ]
 }
 ```
-Provide a prompt between 1-4000 characters.
 
-**Invalid temperature:**
-```json
+**Solution:** Provide a prompt between 1-4000 characters
+
+### Invalid Temperature
+
+```json theme={null}
 {
   "detail": [
     {
@@ -78,19 +83,22 @@ Provide a prompt between 1-4000 characters.
   ]
 }
 ```
-Use a temperature value between 0 and 1.
 
-## Automatic refunds
+**Solution:** Use temperature between 0 and 1
 
-Credits are automatically refunded when generation fails due to:
+## Automatic Refunds
 
-- `MODERATION_FAILED`
-- `API_ERROR`
-- `TASK_FAILED`
-- `TIMEOUT`
+<Info>
+  When a generation fails, credits are **automatically refunded** to your account. No action required.
+</Info>
 
-No action is required — check your transaction history in the dashboard to see refund details.
+Refunds are issued for:
+
+* `MODERATION_FAILED`
+* `API_ERROR`
+* `TASK_FAILED`
+* `TIMEOUT`
 
 <Note>
-  Always handle errors using the error codes, not human-readable messages. Contact [support](https://t.me/runblobsupport) with your `task_uuid` if issues persist.
+  Check your transaction history in the dashboard to see refund details.
 </Note>

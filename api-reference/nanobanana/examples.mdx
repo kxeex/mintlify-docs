@@ -1,39 +1,38 @@
 ---
-title: "Nano Banana Image Generation Code Examples"
-sidebarTitle: "Code Examples"
-description: "Code examples for Nano Banana image generation — text-to-image, image editing, batch generation, and webhook integration in cURL, Python, and JavaScript."
+title: "Nano Banana code examples (curl, Node, Python) | Runblob"
+sidebarTitle: "Examples"
+description: "Copy-paste Nano Banana snippets in curl, Node.js, and Python for Standard, Pro, and V2 models. Generate your first Gemini-powered AI image in minutes."
 ---
 
-These examples cover the most common Nano Banana image generation patterns. All examples use the base URL `https://platform.runblob.io` and require a valid API key.
+## Quick Start
 
-## Quick start
+Generate your first image in under a minute:
 
 <CodeGroup>
-```bash cURL
-curl -X POST https://platform.runblob.io/v1/gemini/generate \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "A magical forest with glowing mushrooms"}'
-```
+  ```bash cURL theme={null}
+  curl -X POST https://platform.runblob.io/v1/gemini/generate \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"prompt": "A magical forest with glowing mushrooms"}'
+  ```
 
-```python Python
-import requests, os
+  ```python Python theme={null}
+  import requests
 
-response = requests.post(
-    'https://platform.runblob.io/v1/gemini/generate',
-    headers={
-        'Authorization': f'Bearer {os.getenv("RUNBLOB_API_KEY")}',
-        'Content-Type': 'application/json'
-    },
-    json={'prompt': 'A magical forest with glowing mushrooms'}
-)
-print(response.json())
-```
+  response = requests.post(
+      "https://platform.runblob.io/v1/gemini/generate",
+      headers={"Authorization": "Bearer YOUR_API_KEY"},
+      json={"prompt": "A magical forest with glowing mushrooms"}
+  )
+  print(response.json())
+  ```
 </CodeGroup>
 
-## Python with polling
+## Full Integration Example
 
-```python
+### Python with Polling
+
+```python theme={null}
 import requests
 import time
 
@@ -41,18 +40,24 @@ API_KEY = "YOUR_API_KEY"
 BASE_URL = "https://platform.runblob.io"
 
 def generate_image(prompt, model="standard", aspect_ratio="auto"):
+    """Create an image generation task."""
     response = requests.post(
         f"{BASE_URL}/v1/gemini/generate",
         headers={
             "Authorization": f"Bearer {API_KEY}",
             "Content-Type": "application/json"
         },
-        json={"prompt": prompt, "model": model, "aspect_ratio": aspect_ratio}
+        json={
+            "prompt": prompt,
+            "model": model,
+            "aspect_ratio": aspect_ratio
+        }
     )
     response.raise_for_status()
     return response.json()
 
 def check_status(task_uuid):
+    """Check generation status."""
     response = requests.get(
         f"{BASE_URL}/v1/gemini/generations/{task_uuid}",
         headers={"Authorization": f"Bearer {API_KEY}"}
@@ -61,14 +66,18 @@ def check_status(task_uuid):
     return response.json()
 
 def wait_for_completion(task_uuid, timeout=120):
+    """Poll until generation completes."""
     start = time.time()
     while time.time() - start < timeout:
         result = check_status(task_uuid)
+        
         if result["status"] == "completed":
             return result["result_image_url"]
         elif result["status"] == "failed":
             raise Exception(f"Generation failed: {result['message']}")
+        
         time.sleep(2)
+    
     raise TimeoutError("Generation timed out")
 
 # Usage
@@ -83,9 +92,9 @@ image_url = wait_for_completion(task["task_uuid"])
 print(f"Image ready: {image_url}")
 ```
 
-## JavaScript with async/await
+### JavaScript with Async/Await
 
-```javascript
+```javascript theme={null}
 const API_KEY = 'YOUR_API_KEY';
 const BASE_URL = 'https://platform.runblob.io';
 
@@ -103,43 +112,66 @@ async function generateImage(prompt, options = {}) {
       temperature: options.temperature || 0.7
     })
   });
+  
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
 
+async function checkStatus(taskUuid) {
+  const response = await fetch(
+    `${BASE_URL}/v1/gemini/generations/${taskUuid}`,
+    { headers: { 'Authorization': `Bearer ${API_KEY}` } }
+  );
+  
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
 async function waitForCompletion(taskUuid, timeout = 120000) {
   const start = Date.now();
+  
   while (Date.now() - start < timeout) {
-    const response = await fetch(
-      `${BASE_URL}/v1/gemini/generations/${taskUuid}`,
-      { headers: { 'Authorization': `Bearer ${API_KEY}` } }
-    );
-    const result = await response.json();
-
-    if (result.status === 'completed') return result.result_image_url;
-    if (result.status === 'failed') throw new Error(`Failed: ${result.message}`);
+    const result = await checkStatus(taskUuid);
+    
+    if (result.status === 'completed') {
+      return result.result_image_url;
+    } else if (result.status === 'failed') {
+      throw new Error(`Generation failed: ${result.message}`);
+    }
+    
     await new Promise(r => setTimeout(r, 2000));
   }
+  
   throw new Error('Generation timed out');
 }
 
 // Usage
-const task = await generateImage('A magical forest', { model: 'pro', aspectRatio: '16:9' });
-const imageUrl = await waitForCompletion(task.task_uuid);
-console.log('Image ready:', imageUrl);
+(async () => {
+  const task = await generateImage('A magical forest', {
+    model: 'pro',
+    aspectRatio: '16:9'
+  });
+  
+  console.log('Task created:', task.task_uuid);
+  
+  const imageUrl = await waitForCompletion(task.task_uuid);
+  console.log('Image ready:', imageUrl);
+})();
 ```
 
-## Image editing
+## Image Editing Example
 
-Transform an existing image using the `images` parameter:
+Transform an existing image:
 
-```python
-import base64, requests
+```python theme={null}
+import base64
+import requests
 
+# Read and encode image
 with open("input.jpg", "rb") as f:
     image_base64 = base64.b64encode(f.read()).decode()
 
+# Generate with input image
 response = requests.post(
     "https://platform.runblob.io/v1/gemini/generate",
     headers={
@@ -152,14 +184,15 @@ response = requests.post(
         "images": [f"data:image/jpeg;base64,{image_base64}"]
     }
 )
+
 print(response.json())
 ```
 
-## Batch generation
+## Batch Generation
 
-Generate multiple images concurrently using `asyncio`:
+Generate multiple images concurrently:
 
-```python
+```python theme={null}
 import asyncio
 import aiohttp
 
@@ -169,7 +202,10 @@ BASE_URL = "https://platform.runblob.io"
 async def generate_async(session, prompt):
     async with session.post(
         f"{BASE_URL}/v1/gemini/generate",
-        headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {API_KEY}",
+            "Content-Type": "application/json"
+        },
         json={"prompt": prompt}
     ) as response:
         return await response.json()
@@ -179,45 +215,71 @@ async def batch_generate(prompts):
         tasks = [generate_async(session, p) for p in prompts]
         return await asyncio.gather(*tasks)
 
+# Generate 5 images at once
 prompts = [
     "A red rose in morning dew",
     "A blue butterfly on a flower",
     "A golden sunset over ocean",
+    "A snowy mountain peak",
+    "A tropical beach paradise"
 ]
+
 results = asyncio.run(batch_generate(prompts))
 for r in results:
     print(f"Task: {r['task_uuid']}")
 ```
 
-## Webhook integration
+## Webhook Integration
 
-```python
+Using webhooks instead of polling:
+
+```python theme={null}
 from flask import Flask, request
 import requests
 
 app = Flask(__name__)
 API_KEY = "YOUR_API_KEY"
 
+# Store pending tasks
+pending_tasks = {}
+
 @app.route('/generate', methods=['POST'])
 def create_generation():
     prompt = request.json['prompt']
+    
     response = requests.post(
         "https://platform.runblob.io/v1/gemini/generate",
-        headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
-        json={"prompt": prompt, "callback_url": "https://your-server.com/webhook"}
+        headers={
+            "Authorization": f"Bearer {API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "prompt": prompt,
+            "callback_url": "https://your-server.com/webhook"
+        }
     )
-    return response.json()
+    
+    data = response.json()
+    pending_tasks[data['task_uuid']] = {'prompt': prompt}
+    
+    return data
 
 @app.route('/webhook', methods=['POST'])
 def handle_webhook():
     data = request.json
+    task_uuid = data['task_uuid']
+    
     if data['status'] == 'completed':
-        print(f"Image ready: {data['result_image_url']}")
+        print(f"✅ Image ready: {data['result_image_url']}")
+        # Process the image...
     else:
-        print(f"Failed: {data['message']}")
+        print(f"❌ Failed: {data['message']}")
+    
+    # Cleanup
+    pending_tasks.pop(task_uuid, None)
+    
     return 'OK', 200
-```
 
-<Note>
-  Nano Banana images typically generate in 7-30 seconds, making polling practical. For higher-volume workloads, webhooks eliminate polling overhead entirely.
-</Note>
+if __name__ == '__main__':
+    app.run(port=5000)
+```

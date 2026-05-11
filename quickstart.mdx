@@ -1,26 +1,23 @@
 ---
-title: "Get started with Runblob"
-description: "Generate your first AI video in three steps: get an API key, submit a prompt, and retrieve your completed video using the Runblob API."
+title: "Quickstart — Runblob AI video and image API"
+sidebarTitle: "Quickstart"
+description: "Get an API key, send your first request, and generate AI videos or images in three steps with the Runblob unified REST API. Curl, Node, and Python examples."
 ---
 
-Runblob gives you a single API to generate AI video and images from text prompts. This guide walks you through making your first video generation request and retrieving the result — you'll be up and running in minutes.
-
 <Steps>
-  <Step title="Get your API key">
-    Sign up for a Runblob account at [runblob.io/signup](https://runblob.io/signup), then open your [dashboard](https://runblob.io/dashboard) and navigate to the **API Keys** section. Generate a new key and copy it immediately — it won't be shown again.
+  <Step title="Get API Key">
+    Sign up and get your API key from RunBlob dashboard.
 
-    Store your key in an environment variable so you never hardcode it in source files:
-
-    ```bash
-    export RUNBLOB_API_KEY="your-api-key-here"
-    ```
+    <Info>
+      All requests require Bearer authentication with your API key.
+    </Info>
   </Step>
 
-  <Step title="Generate a video">
-    Send a `POST` request to the Veo generate endpoint with a text prompt. All requests must include your API key as a Bearer token in the `Authorization` header.
+  <Step title="Generate Video">
+    Create a video generation task with a text prompt.
 
     <CodeGroup>
-      ```bash cURL
+      ```bash cURL theme={null}
       curl -X POST https://platform.runblob.io/v1/veo/generate \
         -H "Authorization: Bearer YOUR_API_KEY" \
         -H "Content-Type: application/json" \
@@ -29,26 +26,25 @@ Runblob gives you a single API to generate AI video and images from text prompts
         }'
       ```
 
-      ```python Python
+      ```python Python theme={null}
       import requests
-      import os
 
-      api_key = os.getenv('RUNBLOB_API_KEY')
       response = requests.post(
-          'https://platform.runblob.io/v1/veo/generate',
+          "https://platform.runblob.io/v1/veo/generate",
           headers={
-              'Authorization': f'Bearer {api_key}',
-              'Content-Type': 'application/json'
+              "Authorization": "Bearer YOUR_API_KEY",
+              "Content-Type": "application/json"
           },
-          json={'prompt': 'A cat playing with a ball in a sunny room'}
+          json={"prompt": "A cat playing with a ball in a sunny room"}
       )
-      print(response.json())
+      result = response.json()
+      print(f"Generation ID: {result['generation_id']}")
       ```
     </CodeGroup>
 
-    A successful request returns a `generation_id` you'll use to track progress:
+    **Response:**
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
       "status": "pending",
@@ -58,33 +54,42 @@ Runblob gives you a single API to generate AI video and images from text prompts
     ```
   </Step>
 
-  <Step title="Check generation status">
-    Use the `generation_id` from the previous response to poll the status endpoint until the video is ready.
+  <Step title="Check Status">
+    Monitor your video generation progress using the generation ID.
 
     <CodeGroup>
-      ```bash cURL
-      curl -X GET https://platform.runblob.io/v1/veo/generations/ffd473d5-5bef-4e14-bf22-8d559be3c19f \
-        -H "Authorization: Bearer YOUR_API_KEY"
+      ```bash cURL theme={null}
+      curl -X GET https://platform.runblob.io/v1/veo/generations/ffd473d5-5bef-4e14-bf22-8d559be3c19f -H "Authorization: Bearer YOUR_API_KEY"
       ```
 
-      ```python Python
+      ```python Python theme={null}
       import requests
-      import os
+      import time
 
-      api_key = os.getenv('RUNBLOB_API_KEY')
-      generation_id = 'ffd473d5-5bef-4e14-bf22-8d559be3c19f'
+      generation_id = "ffd473d5-5bef-4e14-bf22-8d559be3c19f"
 
-      response = requests.get(
-          f'https://platform.runblob.io/v1/veo/generations/{generation_id}',
-          headers={'Authorization': f'Bearer {api_key}'}
-      )
-      print(response.json())
+      while True:
+          response = requests.get(
+              f"https://platform.runblob.io/v1/veo/generations/{generation_id}",
+              headers={"Authorization": "Bearer YOUR_API_KEY"}
+          )
+          result = response.json()
+          
+          if result["status"] == "completed":
+              print(f"Video ready: {result['video_url']}")
+              break
+          elif result["status"] == "failed":
+              print(f"Generation failed: {result['message']}")
+              break
+          
+          print(f"Status: {result['status']}")
+          time.sleep(10)
       ```
     </CodeGroup>
 
-    When generation completes, the response includes a `video_url` you can use to download or stream the video:
+    **Completed Response:**
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
       "status": "completed",
@@ -96,14 +101,9 @@ Runblob gives you a single API to generate AI video and images from text prompts
       "error": null
     }
     ```
-
-    <Note>
-      Video generation typically takes 1–10 minutes. Consider using webhooks for automatic notifications instead of polling.
-    </Note>
   </Step>
 </Steps>
 
-## Next steps
-
-- [Authentication](/authentication) — Learn how to manage API keys, set required headers, and follow security best practices.
-- [API Reference](/api-reference) — Explore all available endpoints for video and image generation.
+<Note>
+  Video generation typically takes 1-10 minutes. Consider using webhooks for automatic notifications instead of polling.
+</Note>

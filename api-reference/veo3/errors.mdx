@@ -1,89 +1,209 @@
 ---
-title: "Veo3 API error codes and troubleshooting"
-sidebarTitle: "Error Codes"
-description: "All Veo3 error codes organized by category — user errors, content errors, and system errors — with descriptions and recommended solutions for each."
+title: "Veo3 API error codes and handling | Runblob"
+sidebarTitle: "Errors"
+description: "Reference every Veo3 error code, HTTP status, and retry guideline. Build robust AI video pipelines with machine-readable messages and clear recovery paths."
 ---
 
-All Veo3 errors include a machine-readable code in the `message` field so you can handle them programmatically. Error codes appear in the status response `error.message` field, in webhook payloads, and in synchronous error responses. Always branch on the error code rather than on human-readable text.
+Errors return a stable code in the `message` field — handle programmatically using these codes, not the human-readable text.
 
-## Error response formats
-
-Error responses can take one of the following shapes depending on where they occur.
+## Error Categories
 
 <Tabs>
-  <Tab title="Synchronous errors">
-    Returned directly in the HTTP response body for request-level errors such as invalid credentials or insufficient credits.
+  <Tab title="User Errors">
+    Issues caused by invalid requests or insufficient resources.
 
-```json
-{
-  "success": false,
-  "message": "INSUFFICIENT_CREDITS"
-}
-```
+    <AccordionGroup>
+      <Accordion icon="credit-card" title="INSUFFICIENT_CREDITS">
+        **Description:** Not enough credits to complete the request
 
+        **Solution:** Add more credits to your account
+
+        ```json theme={null}
+        {
+          "success": false,
+          "message": "INSUFFICIENT_CREDITS"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="question-circle" title="TASK_NOT_FOUND">
+        **Description:** Task with specified ID does not exist
+
+        **Solution:** Verify the task ID is correct
+
+        ```json theme={null}
+        {
+          "detail": "TASK_NOT_FOUND"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="id-badge" title="INVALID_TASK_ID">
+        **Description:** Task ID format is invalid (must be valid UUID)
+
+        **Solution:** Use the task ID returned from generate endpoint
+      </Accordion>
+
+      <Accordion icon="image" title="INVALID_IMAGE">
+        **Description:** Uploaded file is not a valid image
+
+        **Solution:** Ensure you're uploading a valid JPEG, PNG, or WEBP file
+      </Accordion>
+
+      <Accordion icon="weight-scale" title="IMAGE_TOO_LARGE">
+        **Description:** Image file size exceeds 20MB limit
+
+        **Solution:** Compress your image or use a smaller file
+      </Accordion>
+
+      <Accordion icon="file-image" title="UNSUPPORTED_IMAGE_FORMAT">
+        **Description:** Image format not supported
+
+        **Solution:** Convert to JPEG, PNG, or WEBP format
+      </Accordion>
+    </AccordionGroup>
   </Tab>
-  <Tab title="Status / webhook errors">
-    Returned in the `error` object of a completed status response or webhook payload when generation fails.
 
-```json
-{
-  "status": "failed",
-  "error": {
-    "message": "UNSAFE_CONTENT",
-    "details": {}
-  }
-}
-```
+  <Tab title="Content Errors">
+    Issues with prompt content or uploaded images.
 
+    <AccordionGroup>
+      <Accordion icon="shield-exclamation" title="UNSAFE_CONTENT">
+        **Description:** Content detected as unsafe by Google's safety filters
+
+        **Solution:** Modify your prompt to remove potentially harmful content
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "UNSAFE_CONTENT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="language" title="NON_ENGLISH_PROMPT">
+        **Description:** Prompt contains non-English text (Google Veo3 limitation)
+
+        **Solution:** Translate your prompt to English
+      </Accordion>
+
+      <Accordion icon="user-shield" title="PROMINENT_PEOPLE_UPLOAD">
+        **Description:** Image contains recognizable prominent people
+
+        **Solution:** Use images without recognizable public figures
+      </Accordion>
+
+      <Accordion icon="user-check" title="PHOTOREAL_UPLOAD">
+        **Description:** Image contains photorealistic people
+
+        **Solution:** Google randomly rejects \~50% of such images - try different images
+      </Accordion>
+
+      <Accordion icon="shield-slash" title="MODERATION_FAILED">
+        **Description:** Content rejected by RunBlob moderation system
+
+        **Solution:** Modify your content to comply with our guidelines
+      </Accordion>
+    </AccordionGroup>
   </Tab>
-  <Tab title="Not found errors">
-    Returned when you reference a task that does not exist.
 
-```json
-{
-  "detail": "TASK_NOT_FOUND"
-}
-```
+  <Tab title="System Errors">
+    Technical issues on RunBlob or Google's side.
 
+    <AccordionGroup>
+      <Accordion icon="clock" title="TIMEOUT">
+        **Description:** Task exceeded maximum processing time (10 minutes)
+
+        **Action:** Credits are automatically refunded
+
+        ```json theme={null}
+        {
+          "status": "failed",
+          "message": "TIMEOUT"
+        }
+        ```
+      </Accordion>
+
+      <Accordion icon="wrench" title="MAINTENANCE">
+        **Description:** Service is temporarily unavailable for maintenance
+
+        **Action:** Wait and retry your request later
+      </Accordion>
+
+      <Accordion icon="google" title="GOOGLE_DECLINED">
+        **Description:** Google service declined the request
+
+        **Action:** This is a system error, try again or contact support
+      </Accordion>
+
+      <Accordion icon="ban" title="TASK_FAILED">
+        **Description:** Google interrupted generation after detecting unacceptable content during processing
+
+        **Action:** Modify your prompt to avoid content that violates policies, credits are refunded automatically
+      </Accordion>
+    </AccordionGroup>
   </Tab>
 </Tabs>
 
-## User errors
+## Complete Error Reference
 
-These errors result from invalid requests or insufficient account resources. You can resolve them by changing the request or your account state.
+<ResponseField name="INSUFFICIENT_CREDITS" type="User Error" icon="credit-card">
+  Not enough credits to complete the request
+</ResponseField>
 
-| Code | Description | Solution |
-|------|-------------|----------|
-| `INSUFFICIENT_CREDITS` | Not enough credits to complete the request. | Add more credits to your account. |
-| `TASK_NOT_FOUND` | No task exists with the specified ID. | Verify the `generation_id` is correct. |
-| `INVALID_TASK_ID` | The task ID format is not a valid UUID. | Use the `generation_id` returned from the generate endpoint. |
-| `INVALID_IMAGE` | The uploaded file is not a valid image. | Ensure you are uploading a valid JPEG, PNG, or WEBP file. |
-| `IMAGE_TOO_LARGE` | Image file size exceeds the 20 MB limit. | Compress your image or use a smaller file. |
-| `UNSUPPORTED_IMAGE_FORMAT` | Image format is not supported. | Convert your image to JPEG, PNG, or WEBP. |
+<ResponseField name="NON_ENGLISH_PROMPT" type="Content Error" icon="language">
+  Prompt contains non-English text (Google Veo3 limitation)
+</ResponseField>
 
-## Content errors
+<ResponseField name="UNSAFE_CONTENT" type="Content Error" icon="shield-exclamation">
+  Content detected as unsafe by Google's safety filters
+</ResponseField>
 
-These errors occur when your prompt or uploaded images are rejected by Runblob's or Google's content policies.
+<ResponseField name="PROMINENT_PEOPLE_UPLOAD" type="Content Error" icon="user-shield">
+  Image contains recognizable prominent people
+</ResponseField>
 
-| Code | Description | Solution |
-|------|-------------|----------|
-| `UNSAFE_CONTENT` | Prompt or image contains content flagged as unsafe by Google's safety filters. | Revise your prompt to remove potentially harmful content. |
-| `NON_ENGLISH_PROMPT` | Prompt contains non-English text — a Google Veo3 limitation. | Translate your prompt to English. |
-| `PROMINENT_PEOPLE_UPLOAD` | Uploaded image contains recognizable public figures. | Use images without prominent or recognizable people. |
-| `PHOTOREAL_UPLOAD` | Uploaded image contains photorealistic people. Google randomly rejects approximately 50% of such images. | Try a different image or use illustrated/stylized content. |
-| `MODERATION_FAILED` | Content rejected by Runblob's moderation system. | Revise your content to comply with Runblob's usage guidelines. |
+<ResponseField name="PHOTOREAL_UPLOAD" type="Content Error" icon="user-check">
+  Photorealistic people (Google randomly rejects \~50% of such images)
+</ResponseField>
 
-## System errors
+<ResponseField name="MODERATION_FAILED" type="Content Error" icon="shield-slash">
+  Content rejected by RunBlob moderation system
+</ResponseField>
 
-These errors originate on Runblob's or Google's infrastructure. Credits are automatically refunded for errors marked below.
+<ResponseField name="GOOGLE_DECLINED" type="System Error" icon="google">
+  Google service declined the request
+</ResponseField>
 
-| Code | Description | Action |
-|------|-------------|--------|
-| `TIMEOUT` | Task exceeded the 10-minute maximum processing time. Credits are automatically refunded. | Retry your request. |
-| `MAINTENANCE` | The service is temporarily unavailable for maintenance. | Wait and retry your request later. |
-| `GOOGLE_DECLINED` | Google's service declined the request. | Retry your request. If the issue persists, contact support. |
-| `TASK_FAILED` | Google interrupted generation after detecting policy-violating content during processing. Credits are automatically refunded. | Revise your prompt to avoid content that violates Google's policies. |
+<ResponseField name="TASK_FAILED" type="System Error" icon="ban">
+  Google interrupted generation after detecting unacceptable content during processing
+</ResponseField>
 
-<Note>
-  Always handle errors programmatically using the error codes listed above. Do not rely on the human-readable text in `details`, as it may change without notice.
-</Note>
+<ResponseField name="TASK_NOT_FOUND" type="User Error" icon="question-circle">
+  Task with specified ID does not exist
+</ResponseField>
+
+<ResponseField name="INVALID_TASK_ID" type="User Error" icon="id-badge">
+  Task ID format is invalid (must be valid UUID)
+</ResponseField>
+
+<ResponseField name="TIMEOUT" type="System Error" icon="clock">
+  Task exceeded maximum processing time (10 minutes)
+</ResponseField>
+
+<ResponseField name="MAINTENANCE" type="System Error" icon="wrench">
+  Service is temporarily unavailable for maintenance
+</ResponseField>
+
+<ResponseField name="INVALID_IMAGE" type="User Error" icon="image">
+  Uploaded file is not a valid image
+</ResponseField>
+
+<ResponseField name="IMAGE_TOO_LARGE" type="User Error" icon="weight-scale">
+  Image file size exceeds 20MB limit
+</ResponseField>
+
+<ResponseField name="UNSUPPORTED_IMAGE_FORMAT" type="User Error" icon="file-image">
+  Image format not supported (only JPEG, PNG, WEBP allowed)
+</ResponseField>
+

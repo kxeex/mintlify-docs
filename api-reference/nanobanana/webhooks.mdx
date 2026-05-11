@@ -1,77 +1,131 @@
 ---
-title: "Nano Banana Image Webhook Notifications"
+title: "Nano Banana webhooks for image events | Runblob API"
 sidebarTitle: "Webhooks"
-description: "Receive instant POST notifications when Nano Banana image generation completes or fails. Set callback_url on your generate request to avoid polling."
+description: "Receive instant HTTPS callbacks when Nano Banana image jobs complete or fail. Skip polling, verify signatures, and automate Gemini-powered pipelines."
 ---
 
-Webhooks let Runblob notify your server the moment a Nano Banana image generation task completes or fails — no polling required. Pass a `callback_url` in your generate request, and Runblob will POST the result to your endpoint.
+## Setting Up Webhooks
 
-## Setup
+Pass `callback_url` when creating a generation to receive notifications:
 
-Include `callback_url` in your generate request:
-
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/gemini/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "prompt": "A magical forest with glowing mushrooms",
-    "model": "pro",
+    "prompt": "A cute orange cat",
     "callback_url": "https://your-server.com/webhook"
   }'
 ```
 
-Your endpoint must accept HTTP POST requests and return `200` quickly. Process the payload asynchronously.
+## Webhook Payload
 
-## Payload structure
+When generation completes (success or failure), we send a POST request to your `callback_url`:
 
-<Tabs>
-  <Tab title="Completed">
-    ```json
-    {
-      "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
-      "status": "completed",
-      "prompt": "A magical forest with glowing mushrooms",
-      "result_image_url": "https://cdn.runblob.io/images/your-image.jpg",
-      "message": null
-    }
-    ```
-  </Tab>
-  <Tab title="Failed">
-    ```json
-    {
-      "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
-      "status": "failed",
-      "prompt": "A magical forest with glowing mushrooms",
-      "result_image_url": null,
-      "message": "MODERATION_FAILED"
-    }
-    ```
-  </Tab>
-</Tabs>
+### Success Payload
 
-## Example implementation
-
-```python
-from flask import Flask, request
-app = Flask(__name__)
-
-@app.route('/webhook', methods=['POST'])
-def handle_webhook():
-    data = request.json
-    task_uuid = data['task_uuid']
-
-    if data['status'] == 'completed':
-        print(f"Image ready: {data['result_image_url']}")
-        # Process the image...
-    else:
-        print(f"Failed: {data['message']}")
-
-    return 'OK', 200
+```json theme={null}
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "completed",
+  "result_image_url": "https://storage.runblob.io/nanobanana/outputs/2025/12/ffd473d5.png",
+  "message": null
+}
 ```
 
-<Warning>
-  Always return `200` immediately. Processing heavy work synchronously will cause webhook timeouts and trigger retries.
-</Warning>
+### Failure Payload
 
-Runblob retries failed webhook deliveries up to 5 times with 30-second intervals. All webhook URLs must use HTTPS.
+```json theme={null}
+{
+  "task_uuid": "ffd473d5-5bef-4e14-bf22-8d559be3c19f",
+  "status": "failed",
+  "result_image_url": null,
+  "message": "MODERATION_FAILED"
+}
+```
+
+## Webhook Fields
+
+<ResponseField name="task_uuid" type="string">
+  UUID of the completed generation
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Final status: `"completed"` or `"failed"`
+</ResponseField>
+
+<ResponseField name="result_image_url" type="string">
+  URL of generated image (only for `completed` status)
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Error code if failed, otherwise `null`
+</ResponseField>
+
+## Handling Webhooks
+
+<CodeGroup>
+  ```python Python (Flask) theme={null}
+  from flask import Flask, request
+
+  app = Flask(__name__)
+
+  @app.route('/webhook', methods=['POST'])
+  def handle_webhook():
+      data = request.json
+      
+      if data['status'] == 'completed':
+          print(f"Image ready: {data['result_image_url']}")
+          # Download and process the image
+      else:
+          print(f"Generation failed: {data['message']}")
+          # Handle error
+      
+      return 'OK', 200
+  ```
+
+  ```javascript Node.js (Express) theme={null}
+  const express = require('express');
+  const app = express();
+
+  app.use(express.json());
+
+  app.post('/webhook', (req, res) => {
+    const { task_uuid, status, result_image_url, message } = req.body;
+    
+    if (status === 'completed') {
+      console.log(`Image ready: ${result_image_url}`);
+      // Download and process the image
+    } else {
+      console.log(`Generation failed: ${message}`);
+      // Handle error
+    }
+    
+    res.sendStatus(200);
+  });
+  ```
+</CodeGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion icon="shield-check" title="Validate Requests">
+    Verify that webhook requests are coming from RunBlob by checking the request origin or implementing signature verification.
+  </Accordion>
+
+  <Accordion icon="clock" title="Respond Quickly">
+    Return a 2xx response within 5 seconds. Process the webhook asynchronously if needed.
+  </Accordion>
+
+  <Accordion icon="rotate" title="Handle Retries">
+    Implement idempotency - we may retry failed webhook deliveries. Use `task_uuid` to deduplicate.
+  </Accordion>
+
+  <Accordion icon="server" title="Use HTTPS">
+    Always use HTTPS endpoints for webhooks to ensure secure data transmission.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  If your webhook endpoint returns an error (4xx/5xx) or times out, we will retry up to 3 times with exponential backoff.
+</Warning>

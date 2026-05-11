@@ -1,18 +1,14 @@
 ---
-title: "Veo3 code examples: Python, JS, cURL"
-sidebarTitle: "Code Examples"
-description: "Ready-to-run code examples for Veo3 video generation — covering text-to-video, frame-to-frame, reference images, status polling, and a full Python client."
+title: "Veo3 API code examples in curl, Node, Python | Runblob"
+sidebarTitle: "Examples"
+description: "Copy-paste Veo3 integration snippets for text-to-video, image-to-video, and frame-to-frame in curl, Node.js, and Python. Get to your first MP4 in minutes."
 ---
 
-The examples below cover the most common Veo3 use cases. All examples use the base URL `https://platform.runblob.io` and require a valid API key passed as a `Bearer` token in the `Authorization` header.
+## cURL
 
-## cURL examples
+### Text-to-Video
 
-### Text-to-video
-
-Generate a video from a text prompt.
-
-```bash cURL
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/veo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -21,11 +17,9 @@ curl -X POST https://platform.runblob.io/v1/veo/generate \
   }'
 ```
 
-### Frame-to-frame
+### Frame-to-Frame
 
-Generate a smooth transition between a start frame and an end frame. Both images are required, and this mode only works with `veo-3-fast`.
-
-```bash cURL
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/veo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -38,11 +32,9 @@ curl -X POST https://platform.runblob.io/v1/veo/generate \
   }'
 ```
 
-### Reference images
+### Reference Images
 
-Guide generation using 1–3 reference images. Only supported with `veo-3-fast`.
-
-```bash cURL
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/veo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -56,20 +48,17 @@ curl -X POST https://platform.runblob.io/v1/veo/generate \
   }'
 ```
 
-### Check status
+### Check Status
 
-Poll the status of a generation task by its ID.
-
-```bash cURL
-curl -X GET https://platform.runblob.io/v1/veo/generations/GENERATION_ID \
-  -H "Authorization: Bearer YOUR_API_KEY"
+```bash theme={null}
+curl -X GET https://platform.runblob.io/v1/veo/generations/GENERATION_ID -H "Authorization: Bearer YOUR_API_KEY"
 ```
 
-## Python client
+## Python
 
-The `VeoClient` class below wraps all four generation modes and includes a polling helper that waits for completion before returning the video URL.
+### Simple Client
 
-```python Python
+```python theme={null}
 import requests
 import time
 
@@ -81,7 +70,7 @@ class VeoClient:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json"
         }
-
+    
     def generate(self, prompt, **kwargs):
         response = requests.post(
             f"{self.base_url}/v1/veo/generate",
@@ -89,7 +78,7 @@ class VeoClient:
             json={"prompt": prompt, **kwargs}
         )
         return response.json()
-
+    
     def generate_frame_to_frame(self, prompt, start_frame, end_frame, **kwargs):
         response = requests.post(
             f"{self.base_url}/v1/veo/generate",
@@ -103,7 +92,7 @@ class VeoClient:
             }
         )
         return response.json()
-
+    
     def generate_with_references(self, prompt, reference_images, **kwargs):
         response = requests.post(
             f"{self.base_url}/v1/veo/generate",
@@ -116,14 +105,14 @@ class VeoClient:
             }
         )
         return response.json()
-
+    
     def status(self, generation_id):
         response = requests.get(
             f"{self.base_url}/v1/veo/generations/{generation_id}",
             headers=self.headers
         )
         return response.json()
-
+    
     def wait_for_completion(self, generation_id):
         while True:
             result = self.status(generation_id)
@@ -134,7 +123,6 @@ class VeoClient:
                 error_msg = error.get("message", "Unknown error")
                 raise Exception(f"Generation failed: {error_msg}")
             time.sleep(10)
-
 
 # Text-to-Video
 client = VeoClient("YOUR_API_KEY")
@@ -162,7 +150,3 @@ result = client.generate_with_references(
 )
 video_url = client.wait_for_completion(result["generation_id"])
 ```
-
-<Note>
-  The `wait_for_completion` method polls every 10 seconds. For production workloads, consider using [webhooks](/api-reference/veo3/webhooks) instead to avoid holding open a long-running connection.
-</Note>

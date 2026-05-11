@@ -1,16 +1,14 @@
 ---
-title: "Kling O3 Photo generation code examples"
-sidebarTitle: "Code Examples"
-description: "Complete cURL, Python, and JavaScript/Node.js examples for Kling O3 Photo generation, including multi-shots, reference images, webhooks, and error handling."
+title: "Kling O3 Photo code examples (curl, Node, Python) | Runblob"
+sidebarTitle: "Examples"
+description: "Copy-paste Kling O3 Photo snippets in curl, Node.js, and Python. Generate your first high-fidelity O3 image from a text prompt in just a few minutes."
 ---
-
-The examples below cover all major O3 Photo usage patterns: simple 4K text-to-image generation, reference-image workflows, multi-shot character sheets, webhook-based completion handling, and production-ready error handling. The O3 model supports up to 10 reference images and auto aspect ratio detection.
 
 ## cURL
 
-### Simple generation
+### Simple Generation
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -21,9 +19,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   }'
 ```
 
-### With reference images (URLs)
+### With Reference Images (URLs)
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -38,9 +36,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   }'
 ```
 
-### With multi-shots
+### With Multi-Shots
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -52,9 +50,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   }'
 ```
 
-### With webhook
+### With Webhook
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -66,18 +64,18 @@ curl -X POST https://platform.runblob.io/v1/kling/o3-photo/generate \
   }'
 ```
 
-### Check status
+### Check Status
 
-```bash
+```bash theme={null}
 curl -X GET https://platform.runblob.io/v1/kling/o3-photo/generations/550e8400-e29b-41d4-a716-446655440000 \
   -H "Authorization: Bearer YOUR_API_KEY"
 ```
 
 ## Python
 
-### Simple client
+### Simple Client
 
-```python
+```python theme={null}
 import requests
 import time
 
@@ -132,9 +130,9 @@ image_url = client.wait_for_completion(result["generation_id"])
 print(f"Image ready: {image_url}")
 ```
 
-### With reference images (URLs)
+### With Reference Images (URLs)
 
-```python
+```python theme={null}
 # With reference images
 result = client.generate(
     "Beautiful landscape combining these styles",
@@ -150,9 +148,9 @@ image_url = client.wait_for_completion(result["generation_id"])
 print(f"Image ready: {image_url}")
 ```
 
-### With base64 images
+### With Base64 Images
 
-```python
+```python theme={null}
 import base64
 
 def encode_image(image_path):
@@ -173,9 +171,9 @@ result = client.generate(
 image_url = client.wait_for_completion(result["generation_id"])
 ```
 
-### Advanced: With error handling
+### Advanced: With Error Handling
 
-```python
+```python theme={null}
 import requests
 from typing import Optional
 
@@ -222,16 +220,16 @@ try:
         img_resolution="4k",
         aspect_ratio="16:9"
     )
-    print(f"Generation started: {result['generation_id']}")
+    print(f"✅ Generation started: {result['generation_id']}")
 except ValueError as e:
-    print(f"Error: {e}")
+    print(f"❌ Error: {e}")
 ```
 
 ## JavaScript / Node.js
 
-### Simple client
+### Simple Client
 
-```javascript
+```javascript theme={null}
 const fetch = require('node-fetch');
 
 class KlingO3PhotoClient {
@@ -306,9 +304,9 @@ class KlingO3PhotoClient {
 })();
 ```
 
-### With reference images (URLs)
+### With Reference Images (URLs)
 
-```javascript
+```javascript theme={null}
 const client = new KlingO3PhotoClient('YOUR_API_KEY');
 
 const result = await client.generate(
@@ -326,9 +324,9 @@ const result = await client.generate(
 const imageUrl = await client.waitForCompletion(result.generation_id);
 ```
 
-### With base64 upload
+### With Base64 Upload
 
-```javascript
+```javascript theme={null}
 const fs = require('fs').promises;
 
 async function encodeImage(imagePath) {
@@ -350,9 +348,9 @@ const result = await client.generate(
 );
 ```
 
-### Using webhooks (recommended)
+### Using Webhooks (Recommended)
 
-```javascript
+```javascript theme={null}
 const express = require('express');
 const app = express();
 
@@ -363,11 +361,11 @@ app.post('/webhook/o3-photo', (req, res) => {
   const { generation_id, status, image_url, message } = req.body;
   
   if (status === 'completed') {
-    console.log(`Image ready for ${generation_id}: ${image_url}`);
+    console.log(`✅ Image ready for ${generation_id}: ${image_url}`);
     // Process the completed image
     processImage(generation_id, image_url);
   } else {
-    console.error(`Generation failed for ${generation_id}: ${message}`);
+    console.error(`❌ Generation failed for ${generation_id}: ${message}`);
     // Handle the error
     handleError(generation_id, message);
   }
@@ -392,23 +390,23 @@ console.log('Generation started:', result.generation_id);
 app.listen(3000);
 ```
 
-## Best practices
+## Best Practices
 
 <AccordionGroup>
-  <Accordion title="Use webhooks for production">
+  <Accordion icon="webhook" title="Use Webhooks for Production">
     Polling is inefficient and can hit rate limits. Use webhooks to receive instant notifications:
 
-    ```javascript
+    ```javascript theme={null}
     const result = await client.generate(prompt, {
       callback_url: 'https://your-app.com/webhook/o3-photo'
     });
     ```
   </Accordion>
 
-  <Accordion title="Always validate input">
+  <Accordion icon="check-circle" title="Always Validate Input">
     Check parameters before sending:
 
-    ```python
+    ```python theme={null}
     def validate_prompt(prompt):
         if len(prompt) < 1 or len(prompt) > 2500:
             raise ValueError("Prompt must be 1-2500 characters")
@@ -421,10 +419,10 @@ app.listen(3000);
     ```
   </Accordion>
 
-  <Accordion title="Handle errors gracefully">
+  <Accordion icon="shield" title="Handle Errors Gracefully">
     Always wrap API calls in try-catch blocks:
 
-    ```javascript
+    ```javascript theme={null}
     try {
       const result = await client.generate(prompt, options);
       // Success
@@ -438,10 +436,10 @@ app.listen(3000);
     ```
   </Accordion>
 
-  <Accordion title="Download and store images">
+  <Accordion icon="download" title="Download & Store Images">
     CDN URLs may expire after 24 hours. Download and save to your storage:
 
-    ```python
+    ```python theme={null}
     import requests
 
     def download_image(url, save_path):
@@ -455,13 +453,13 @@ app.listen(3000);
   </Accordion>
 </AccordionGroup>
 
-## Common issues & solutions
+## Common Issues & Solutions
 
 <AccordionGroup>
-  <Accordion title="How to handle timeouts?">
-    Set reasonable polling intervals and timeouts:
+  <Accordion icon="question" title="How to handle timeouts?">
+    **Solution:** Set reasonable polling intervals and timeouts:
 
-    ```python
+    ```python theme={null}
     def wait_with_timeout(generation_id, timeout=300):  # 5 minutes
         start = time.time()
         while time.time() - start < timeout:
@@ -473,10 +471,10 @@ app.listen(3000);
     ```
   </Accordion>
 
-  <Accordion title="How to handle large images?">
-    Use streaming for large base64 uploads:
+  <Accordion icon="image" title="How to handle large images?">
+    **Solution:** Use streaming for large Base64 uploads:
 
-    ```python
+    ```python theme={null}
     import base64
 
     def encode_large_image(path, max_size_mb=10):

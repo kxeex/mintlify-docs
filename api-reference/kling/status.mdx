@@ -1,121 +1,81 @@
 ---
-title: "GET /v1/kling/generations/{id} — Check Status"
-sidebarTitle: "Check Status"
-description: "GET /v1/kling/generations/{id} — check Kling AI video task status. Returns pending, processing, completed, or failed with video URL on completion."
+title: "Check Kling AI video status | Runblob API"
+sidebarTitle: "Status"
+description: "Poll GET /v1/kling/generations/{id} to track Kling AI video generation progress and fetch the final MP4 URL when the job completes."
 ---
 
-After you create a generation with `POST /v1/kling/generate`, use this endpoint to poll for its result. The response includes the current status and, once complete, a direct download URL for the generated video. Video generation typically takes 2–5 minutes; poll at 5–10 second intervals to avoid unnecessary requests.
-
-**Base URL:** `https://platform.runblob.io`
-
----
-
-## Endpoint
-
-```
-GET /v1/kling/generations/{generation_id}
-```
-
-## Path parameter
+## GET /v1/kling/generations/{generation_id}
 
 <ParamField path="generation_id" type="string" required>
-  The generation UUID returned by the `POST /v1/kling/generate` endpoint.
+  Generation UUID returned from the generate endpoint
 </ParamField>
 
----
+<Accordion title="Status Values">
+  <ResponseField name="pending" type="string">
+    Task is in queue waiting to be processed
+  </ResponseField>
 
-## Status values
+  <ResponseField name="processing" type="string">
+    Video is currently being generated
+  </ResponseField>
 
-<ResponseField name="status" type="string" required>
-  The current state of the generation task.
+  <ResponseField name="completed" type="string">
+    Video generation completed successfully
+  </ResponseField>
 
-  | Value | Description |
-  |---|---|
-  | `pending` | Task is queued and waiting to be processed |
-  | `processing` | Video is currently being generated |
-  | `completed` | Generation finished successfully — `video_url` is populated |
-  | `failed` | Generation failed — `video_url` is `null` |
-</ResponseField>
-
----
-
-## Response fields
-
-<ResponseField name="generation_id" type="string" required>
-  UUID of the generation task.
-</ResponseField>
-
-<ResponseField name="status" type="string" required>
-  Current status: `pending`, `processing`, `completed`, or `failed`.
-</ResponseField>
-
-<ResponseField name="prompt" type="string">
-  The prompt submitted for this generation.
-</ResponseField>
-
-<ResponseField name="video_url" type="string">
-  Direct download URL for the generated video. Present only when `status` is `"completed"`. `null` when `status` is `"failed"`.
-</ResponseField>
-
-<ResponseField name="model" type="string">
-  The model used for this generation.
-</ResponseField>
-
-<ResponseField name="created_at" type="string">
-  ISO 8601 timestamp of when the task was created.
-</ResponseField>
-
-<ResponseField name="completed_at" type="string">
-  ISO 8601 timestamp of when the task finished (completed or failed).
-</ResponseField>
-
-<ResponseField name="version" type="string">
-  Model version string.
-</ResponseField>
-
-<ResponseField name="duration" type="string">
-  Requested video duration.
-</ResponseField>
-
----
-
-## Request example
+  <ResponseField name="failed" type="string">
+    Video generation failed with error
+  </ResponseField>
+</Accordion>
 
 <CodeGroup>
+  ```bash cURL theme={null}
+  curl -X GET https://platform.runblob.io/v1/kling/generations/550e8400-e29b-41d4 \
+    -H "Authorization: Bearer YOUR_API_KEY"
+  ```
 
-```bash cURL
-curl -X GET https://platform.runblob.io/v1/kling/generations/550e8400-e29b-41d4-a716-446655440000 \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
+  ```python Python theme={null}
+  import requests
 
-```python Python
-import requests
+  response = requests.get(
+      "https://platform.runblob.io/v1/kling/generations/550e8400-e29b-41d4",
+      headers={"Authorization": "Bearer YOUR_API_KEY"}
+  )
+  ```
 
-generation_id = "550e8400-e29b-41d4-a716-446655440000"
+  ```python Python with Polling theme={null}
+  import requests
+  import time
 
-response = requests.get(
-    f"https://platform.runblob.io/v1/kling/generations/{generation_id}",
-    headers={"Authorization": "Bearer YOUR_API_KEY"}
-)
-result = response.json()
-print(result["status"])
-```
+  generation_id = "550e8400-e29b-41d4-a716-446655440000"
 
+  while True:
+      response = requests.get(
+          f"https://platform.runblob.io/v1/kling/generations/{generation_id}",
+          headers={"Authorization": "Bearer YOUR_API_KEY"}
+      )
+      result = response.json()
+      
+      if result["status"] == "completed":
+          print(f"Video ready: {result['video_url']}")
+          break
+      elif result["status"] == "failed":
+          print(f"Generation failed")
+          break
+      
+      print(f"Status: {result['status']}")
+      time.sleep(10)
+  ```
 </CodeGroup>
-
----
-
-## Response examples
 
 <Tabs>
   <Tab title="Completed">
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "completed",
       "prompt": "A golden retriever running through a sunflower field",
       "video_url": "https://cdn.runblob.io/videos/550e8400.mp4",
-      "model": "kling_2.5_turbo",
       "created_at": "2025-11-22T10:30:00Z",
       "completed_at": "2025-11-22T10:32:15Z",
       "version": "2.5",
@@ -123,20 +83,9 @@ print(result["status"])
     }
     ```
   </Tab>
-  <Tab title="Processing">
-    ```json
-    {
-      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
-      "status": "processing",
-      "prompt": "A golden retriever running through a sunflower field",
-      "created_at": "2025-11-22T10:30:00Z",
-      "version": "2.5",
-      "duration": "5"
-    }
-    ```
-  </Tab>
+
   <Tab title="Failed">
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "failed",
@@ -149,37 +98,21 @@ print(result["status"])
     }
     ```
   </Tab>
+
+  <Tab title="Processing">
+    ```json theme={null}
+    {
+      "generation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "processing",
+      "prompt": "A golden retriever running through a sunflower field",
+      "created_at": "2025-11-22T10:30:00Z",
+      "version": "2.5",
+      "duration": "5"
+    }
+    ```
+  </Tab>
 </Tabs>
 
----
-
-## Polling example with Python
-
-The following example polls every 10 seconds until the video is ready or the generation fails.
-
-```python Python — polling loop
-import requests
-import time
-
-def wait_for_video(api_key: str, generation_id: str, poll_interval: int = 10) -> str:
-    headers = {"Authorization": f"Bearer {api_key}"}
-    url = f"https://platform.runblob.io/v1/kling/generations/{generation_id}"
-
-    while True:
-        response = requests.get(url, headers=headers)
-        result = response.json()
-
-        if result["status"] == "completed":
-            return result["video_url"]
-        elif result["status"] == "failed":
-            raise Exception(f"Generation {generation_id} failed")
-
-        time.sleep(poll_interval)
-
-video_url = wait_for_video("YOUR_API_KEY", "550e8400-e29b-41d4-a716-446655440000")
-print(f"Video ready: {video_url}")
-```
-
-<Tip>
-  For production applications, consider using [webhooks](/api-reference/kling/webhooks) instead of polling. Webhooks deliver a push notification the moment generation completes, removing the need for repeated requests.
-</Tip>
+<Warning>
+  Video generation typically takes 2-5 minutes. Use polling intervals of 5-10 seconds.
+</Warning>

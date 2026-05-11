@@ -1,20 +1,20 @@
 ---
-title: "Kling AI video webhook notifications"
+title: "Kling AI video webhooks | Runblob API"
 sidebarTitle: "Webhooks"
-description: "Receive instant push notifications when Kling AI video generation tasks complete or fail. Set callback_url on generate request and handle the JSON payload."
+description: "Subscribe to Kling AI webhooks for instant callbacks when video jobs complete or fail. Verify signatures, skip polling, and ship reliable pipelines."
 ---
 
-Webhooks eliminate the need to poll `GET /v1/kling/generations/{id}` repeatedly. When you include a `callback_url` in your generation request, Runblob sends a `POST` request to that URL the moment the task finishes — successfully or not. Your endpoint must respond with HTTP `200` quickly; Runblob retries up to five times with exponential backoff if it does not receive a timely response.
+<Info>
+  Webhooks deliver completion and failure events to your endpoint so you don't have to poll.
+</Info>
 
----
-
-## Setup
+## Setup Guide
 
 <Steps>
-  <Step title="Create a webhook endpoint">
-    Set up an HTTPS endpoint that accepts `POST` requests and returns HTTP `200`. The endpoint must be publicly reachable.
+  <Step title="Create Webhook Endpoint">
+    Set up an HTTPS endpoint that can receive POST requests.
 
-    ```python Python — minimal Flask endpoint
+    ```python theme={null}
     from flask import Flask, request, jsonify
 
     app = Flask(__name__)
@@ -22,20 +22,20 @@ Webhooks eliminate the need to poll `GET /v1/kling/generations/{id}` repeatedly.
     @app.route('/webhook', methods=['POST'])
     def handle_webhook():
         data = request.json
-
+        
         if data['status'] == 'completed':
             print(f"Video ready: {data['video_url']}")
         else:
             print(f"Generation failed: {data['generation_id']}")
-
+            
         return jsonify({'status': 'received'}), 200
     ```
   </Step>
 
-  <Step title="Add your webhook URL to the generation request">
-    Pass your endpoint URL as `callback_url` when calling `POST /v1/kling/generate`.
+  <Step title="Add Webhook URL">
+    Include your webhook URL when creating a generation task.
 
-    ```bash cURL
+    ```bash theme={null}
     curl -X POST https://platform.runblob.io/v1/kling/generate \
       -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
@@ -46,20 +46,18 @@ Webhooks eliminate the need to poll `GET /v1/kling/generations/{id}` repeatedly.
     ```
   </Step>
 
-  <Step title="Handle the notification">
-    Your endpoint receives a JSON payload when the task completes. Parse the `status` field to determine the outcome and read `video_url` for the download link.
+  <Step title="Handle Notifications">
+    Your endpoint will receive instant notifications when tasks complete.
   </Step>
 </Steps>
 
----
-
-## Payload structure
+## Payload Structure
 
 <Tabs>
-  <Tab title="Completed">
-    Runblob sends this payload when video generation finishes successfully.
+  <Tab title="Success">
+    Sent when video generation completes successfully.
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "completed",
@@ -69,26 +67,26 @@ Webhooks eliminate the need to poll `GET /v1/kling/generations/{id}` repeatedly.
     ```
 
     <ResponseField name="generation_id" type="string">
-      UUID of the completed generation task.
+      UUID of the completed task
     </ResponseField>
 
     <ResponseField name="status" type="string">
-      Always `"completed"` for successful generations.
+      Always `"completed"` for successful generations
     </ResponseField>
 
     <ResponseField name="video_url" type="string">
-      Direct download URL for the generated video.
+      Direct download URL for the generated video
     </ResponseField>
 
     <ResponseField name="completed_at" type="string">
-      ISO 8601 timestamp of when the generation completed.
+      ISO 8601 time of completion
     </ResponseField>
   </Tab>
 
   <Tab title="Failed">
-    Runblob sends this payload when generation fails. If the failure is due to a system error or timeout, credits are automatically refunded.
+    Sent when video generation fails.
 
-    ```json
+    ```json theme={null}
     {
       "generation_id": "550e8400-e29b-41d4-a716-446655440000",
       "status": "failed",
@@ -97,126 +95,128 @@ Webhooks eliminate the need to poll `GET /v1/kling/generations/{id}` repeatedly.
     ```
 
     <ResponseField name="generation_id" type="string">
-      UUID of the failed generation task.
+      UUID of the failed task
     </ResponseField>
 
     <ResponseField name="status" type="string">
-      Always `"failed"` for failed generations.
+      Always `"failed"` for failed generations
     </ResponseField>
 
     <ResponseField name="completed_at" type="string">
-      ISO 8601 timestamp of when the failure was recorded.
+      ISO 8601 time of failure
     </ResponseField>
   </Tab>
 </Tabs>
 
----
-
-## Reliability
+## Reliability Features
 
 <AccordionGroup>
-  <Accordion title="Automatic retries">
-    If your endpoint does not return HTTP `200` within 30 seconds, Runblob retries the delivery with exponential backoff:
+  <Accordion icon="repeat" title="Automatic Retries">
+    **Retry Policy:** Up to 5 attempts with exponential backoff
 
-    | Attempt | Delay before retry |
-    |---|---|
-    | 1 | — (initial attempt) |
-    | 2 | 30 seconds |
-    | 3 | 60 seconds |
-    | 4 | 120 seconds |
-    | 5 | 240 seconds |
-    | After 5 | Webhook marked as failed |
+    **Backoff Strategy:** 30 seconds, 60 seconds, 120 seconds, 240 seconds, 480 seconds
 
-    After the fifth failed attempt the webhook is permanently marked as failed. Use the [status endpoint](/api-reference/kling/status) to recover the result if needed.
+    **Failure Handling:** After 5 failed attempts, the webhook is marked as failed
   </Accordion>
 
-  <Accordion title="Timeout handling">
-    Runblob allows 10 seconds to establish a connection and 30 seconds per webhook request. Respond immediately with `200` and process the payload asynchronously to stay within these limits.
+  <Accordion icon="clock" title="Timeout Handling">
+    **Request Timeout:** 30 seconds per webhook request
+
+    **Connection Timeout:** 10 seconds to establish connection
+
+    **Best Practice:** Respond quickly with a 200 status code
   </Accordion>
 
-  <Accordion title="Security recommendations">
-    - **HTTPS required:** All `callback_url` values must use HTTPS. HTTP URLs are rejected.
-    - **IP allowlisting:** Consider restricting your webhook endpoint to Runblob's IP ranges.
-    - **Validate `generation_id`:** Always verify the `generation_id` in your handler matches a task you created to prevent spoofed deliveries.
+  <Accordion icon="shield-check" title="Security">
+    **HTTPS Required:** All webhook URLs must use HTTPS
+
+    **IP Allowlist:** Consider restricting access to RunBlob's IP ranges
+
+    **Validation:** Always validate the generation\_id in your webhook handler
   </Accordion>
 </AccordionGroup>
 
----
-
-## Example implementations
+## Example Implementations
 
 <CodeGroup>
+  ```python Flask theme={null}
+  from flask import Flask, request, jsonify
+  import logging
 
-```python Flask
-from flask import Flask, request, jsonify
-import logging
+  app = Flask(__name__)
+  logging.basicConfig(level=logging.INFO)
 
-app = Flask(__name__)
-logging.basicConfig(level=logging.INFO)
+  @app.route('/webhook', methods=['POST'])
+  def kling_webhook():
+      try:
+          data = request.json
+          generation_id = data.get('generation_id')
+          
+          if data.get('status') == 'completed':
+              video_url = data.get('video_url')
+              logging.info(f"Video ready for {generation_id}: {video_url}")
+              # Process successful generation
+              process_video(generation_id, video_url)
+          else:
+              logging.error(f"Generation failed for {generation_id}")
+              # Handle failure
+              handle_failure(generation_id)
+          
+          return jsonify({'status': 'received'}), 200
+      except Exception as e:
+          logging.error(f"Webhook error: {str(e)}")
+          return jsonify({'error': 'Internal error'}), 500
 
-@app.route('/webhook', methods=['POST'])
-def kling_webhook():
-    try:
-        data = request.json
-        generation_id = data.get('generation_id')
+  def process_video(generation_id, video_url):
+      # Your video processing logic here
+      pass
 
-        if data.get('status') == 'completed':
-            video_url = data.get('video_url')
-            logging.info(f"Video ready for {generation_id}: {video_url}")
-            process_video(generation_id, video_url)
-        else:
-            logging.error(f"Generation failed for {generation_id}")
-            handle_failure(generation_id)
+  def handle_failure(generation_id):
+      # Your error handling logic here
+      pass
+  ```
 
-        return jsonify({'status': 'received'}), 200
-    except Exception as e:
-        logging.error(f"Webhook error: {str(e)}")
-        return jsonify({'error': 'Internal error'}), 500
+  ```javascript Express.js theme={null}
+  const express = require('express');
+  const app = express();
 
-def process_video(generation_id, video_url):
-    # Your video processing logic here
-    pass
+  app.use(express.json());
 
-def handle_failure(generation_id):
-    # Your error handling logic here
-    pass
-```
+  app.post('/webhook', (req, res) => {
+    try {
+      const { status, generation_id, video_url } = req.body;
+      
+      if (status === 'completed') {
+        console.log(`Video ready for ${generation_id}: ${video_url}`);
+        // Process successful generation
+        processVideo(generation_id, video_url);
+      } else {
+        console.error(`Generation failed for ${generation_id}`);
+        // Handle failure
+        handleFailure(generation_id);
+      }
+      
+      res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
 
-```javascript Express.js
-const express = require('express');
-const app = express();
-
-app.use(express.json());
-
-app.post('/webhook', (req, res) => {
-  // Respond immediately to avoid timeout
-  res.status(200).json({ status: 'received' });
-
-  const { generation_id, status, video_url } = req.body;
-
-  if (status === 'completed') {
-    console.log(`Video ready for ${generation_id}: ${video_url}`);
-    // Process asynchronously
-    processVideo(generation_id, video_url);
-  } else {
-    console.error(`Generation failed for ${generation_id}`);
-    handleFailure(generation_id);
+  function processVideo(generationId, videoUrl) {
+    // Your video processing logic here
   }
-});
 
-function processVideo(generationId, videoUrl) {
-  // Your video processing logic here
-}
+  function handleFailure(generationId) {
+    // Your error handling logic here
+  }
 
-function handleFailure(generationId) {
-  // Your error handling logic here
-}
-
-app.listen(3000);
-```
-
+  app.listen(3000, () => {
+    console.log('Webhook server running on port 3000');
+  });
+  ```
 </CodeGroup>
 
 <Warning>
-  Always return HTTP `200` as quickly as possible to acknowledge receipt. Move heavy processing (downloading the video, updating a database, sending notifications) to an async task or background queue to avoid triggering Runblob's 30-second timeout.
+  **Important:** Always return a 200 status code quickly to acknowledge receipt. Perform heavy processing asynchronously to avoid timeouts.
 </Warning>

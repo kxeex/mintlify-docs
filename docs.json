@@ -1,15 +1,24 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "name": "Runblob.io",
-  "theme": "mint",
+  "name": "Runblob API",
+  "theme": "maple",
+  "appearance": {
+    "default": "dark",
+    "strict": false
+  },
   "favicon": "https://media.brand.dev/f7df2dc4-f3f1-44b4-adf9-83284464b56d.png",
   "logo": {
     "light": "https://media.brand.dev/bc0a5e58-7740-4361-88aa-b032f9404765.svg",
     "dark": "https://media.brand.dev/bc0a5e58-7740-4361-88aa-b032f9404765.svg"
   },
   "colors": {
-    "primary": "#e4d9f4",
-    "light": "#0c1414"
+    "primary": "#7C3AED",
+    "light": "#A78BFA",
+    "dark": "#6D28D9"
+  },
+  "styling": {
+    "eyebrows": "breadcrumbs",
+    "codeblocks": "system"
   },
   "navbar": {
     "primary": {
@@ -19,110 +28,311 @@
     }
   },
   "navigation": {
-    "tabs": [
+    "languages": [
       {
-        "tab": "Documentation",
-        "groups": [
+        "language": "en",
+        "tabs": [
           {
-            "group": "Get Started",
-            "pages": [
-              "introduction",
-              "quickstart",
-              "authentication"
-            ]
-          },
-          {
-            "group": "AI Models",
-            "pages": [
-              "models/veo3",
-              "models/kling",
-              "models/kling-photos",
-              "models/nano-banana",
-              "models/chatgpt-images"
-            ]
-          },
-          {
-            "group": "Guides",
-            "pages": [
-              "guides/webhooks",
-              "guides/polling",
-              "guides/error-handling"
+            "tab": "Documentation",
+            "groups": [
+              {
+                "group": "Getting Started",
+                "icon": "rocket",
+                "pages": [
+                  "quickstart",
+                  "api-reference/authentication"
+                ]
+              },
+              {
+                "group": "Video models",
+                "icon": "clapperboard",
+                "pages": [
+                  {
+                    "group": "Veo3",
+                    "icon": "wand-magic-sparkles",
+                    "pages": [
+                      "api-reference/veo3/generate",
+                      "api-reference/veo3/status",
+                      "api-reference/veo3/webhooks",
+                      "api-reference/veo3/errors",
+                      "api-reference/veo3/examples"
+                    ]
+                  },
+                  {
+                    "group": "Kling Video",
+                    "icon": "film",
+                    "pages": [
+                      "api-reference/kling/generate",
+                      "api-reference/kling/status",
+                      "api-reference/kling/webhooks",
+                      "api-reference/kling/errors",
+                      "api-reference/kling/examples",
+                      {
+                        "group": "Kling O1 Video",
+                        "icon": "video",
+                        "pages": [
+                          "api-reference/kling/video-generate",
+                          "api-reference/kling/video-status",
+                          "api-reference/kling/video-webhooks",
+                          "api-reference/kling/video-errors",
+                          "api-reference/kling/video-examples"
+                        ]
+                      },
+                      {
+                        "group": "Kling O3 Video",
+                        "icon": "bolt-lightning",
+                        "pages": [
+                          "api-reference/kling/o3-video-generate",
+                          "api-reference/kling/o3-video-status",
+                          "api-reference/kling/o3-video-webhooks",
+                          "api-reference/kling/o3-video-errors",
+                          "api-reference/kling/o3-video-examples"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Image models",
+                "icon": "images",
+                "pages": [
+                  {
+                    "group": "Nano Banana",
+                    "icon": "palette",
+                    "pages": [
+                      "api-reference/nanobanana/generate",
+                      "api-reference/nanobanana/status",
+                      "api-reference/nanobanana/webhooks",
+                      "api-reference/nanobanana/errors",
+                      "api-reference/nanobanana/examples"
+                    ]
+                  },
+                  {
+                    "group": "ChatGPT Image 2",
+                    "icon": "robot",
+                    "pages": [
+                      "api-reference/chatgpt-images/generate",
+                      "api-reference/chatgpt-images/status",
+                      "api-reference/chatgpt-images/webhooks",
+                      "api-reference/chatgpt-images/errors",
+                      "api-reference/chatgpt-images/examples"
+                    ]
+                  },
+                  {
+                    "group": "Kling Image",
+                    "icon": "camera",
+                    "pages": [
+                      {
+                        "group": "Kling O1 Photo",
+                        "icon": "image",
+                        "pages": [
+                          "api-reference/kling/photo-generate",
+                          "api-reference/kling/photo-status",
+                          "api-reference/kling/photo-webhooks",
+                          "api-reference/kling/photo-errors",
+                          "api-reference/kling/photo-examples"
+                        ]
+                      },
+                      {
+                        "group": "Kling O3 Photo",
+                        "icon": "sparkles",
+                        "pages": [
+                          "api-reference/kling/o3-photo-generate",
+                          "api-reference/kling/o3-photo-status",
+                          "api-reference/kling/o3-photo-webhooks",
+                          "api-reference/kling/o3-photo-errors",
+                          "api-reference/kling/o3-photo-examples"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           }
         ]
       },
       {
-        "tab": "API Reference",
-        "groups": [
+        "language": "ru",
+        "tabs": [
           {
-            "group": "Veo3",
-            "pages": [
-              "api-reference/veo3/generate",
-              "api-reference/veo3/status",
-              "api-reference/veo3/webhooks",
-              "api-reference/veo3/errors",
-              "api-reference/veo3/examples"
+            "tab": "Документация",
+            "groups": [
+              {
+                "group": "Начало работы",
+                "icon": "rocket",
+                "pages": [
+                  "ru/quickstart",
+                  "ru/api-reference/authentication"
+                ]
+              },
+              {
+                "group": "Видео модели",
+                "icon": "clapperboard",
+                "pages": [
+                  {
+                    "group": "Veo3",
+                    "icon": "wand-magic-sparkles",
+                    "pages": [
+                      "ru/api-reference/veo3/generate",
+                      "ru/api-reference/veo3/status",
+                      "ru/api-reference/veo3/webhooks",
+                      "ru/api-reference/veo3/errors",
+                      "ru/api-reference/veo3/examples"
+                    ]
+                  },
+                  {
+                    "group": "Kling Video",
+                    "icon": "film",
+                    "pages": [
+                      "ru/api-reference/kling/generate",
+                      "ru/api-reference/kling/status",
+                      "ru/api-reference/kling/webhooks",
+                      "ru/api-reference/kling/errors",
+                      "ru/api-reference/kling/examples",
+                      {
+                        "group": "Kling O1 Video",
+                        "icon": "video",
+                        "pages": [
+                          "ru/api-reference/kling/video-generate",
+                          "ru/api-reference/kling/video-status",
+                          "ru/api-reference/kling/video-webhooks",
+                          "ru/api-reference/kling/video-errors",
+                          "ru/api-reference/kling/video-examples"
+                        ]
+                      },
+                      {
+                        "group": "Kling O3 Video",
+                        "icon": "bolt-lightning",
+                        "pages": [
+                          "ru/api-reference/kling/o3-video-generate",
+                          "ru/api-reference/kling/o3-video-status",
+                          "ru/api-reference/kling/o3-video-webhooks",
+                          "ru/api-reference/kling/o3-video-errors",
+                          "ru/api-reference/kling/o3-video-examples"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Изображения",
+                "icon": "images",
+                "pages": [
+                  {
+                    "group": "Nano Banana",
+                    "icon": "palette",
+                    "pages": [
+                      "ru/api-reference/nanobanana/generate",
+                      "ru/api-reference/nanobanana/status",
+                      "ru/api-reference/nanobanana/webhooks",
+                      "ru/api-reference/nanobanana/errors",
+                      "ru/api-reference/nanobanana/examples"
+                    ]
+                  },
+                  {
+                    "group": "ChatGPT Image 2",
+                    "icon": "robot",
+                    "pages": [
+                      "ru/api-reference/chatgpt-images/generate",
+                      "ru/api-reference/chatgpt-images/status",
+                      "ru/api-reference/chatgpt-images/webhooks",
+                      "ru/api-reference/chatgpt-images/errors",
+                      "ru/api-reference/chatgpt-images/examples"
+                    ]
+                  },
+                  {
+                    "group": "Kling Image",
+                    "icon": "camera",
+                    "pages": [
+                      {
+                        "group": "Kling O1 Photo",
+                        "icon": "image",
+                        "pages": [
+                          "ru/api-reference/kling/photo-generate",
+                          "ru/api-reference/kling/photo-status",
+                          "ru/api-reference/kling/photo-webhooks",
+                          "ru/api-reference/kling/photo-errors",
+                          "ru/api-reference/kling/photo-examples"
+                        ]
+                      },
+                      {
+                        "group": "Kling O3 Photo",
+                        "icon": "sparkles",
+                        "pages": [
+                          "ru/api-reference/kling/o3-photo-generate",
+                          "ru/api-reference/kling/o3-photo-status",
+                          "ru/api-reference/kling/o3-photo-webhooks",
+                          "ru/api-reference/kling/o3-photo-errors",
+                          "ru/api-reference/kling/o3-photo-examples"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "telegram": "https://t.me/runblob",
+      "website": "https://runblob.io"
+    },
+    "links": [
+      {
+        "header": "Product",
+        "items": [
+          {
+            "label": "Get API Key",
+            "href": "https://runblob.io/signup"
           },
           {
-            "group": "Kling AI Videos",
-            "pages": [
-              "api-reference/kling/generate",
-              "api-reference/kling/status",
-              "api-reference/kling/webhooks",
-              "api-reference/kling/errors",
-              "api-reference/kling/examples"
-            ]
+            "label": "Dashboard",
+            "href": "https://runblob.io/dashboard"
           },
           {
-            "group": "Kling Photos",
-            "pages": [
-              "api-reference/kling/photo-generate",
-              "api-reference/kling/photo-status",
-              "api-reference/kling/photo-webhooks",
-              "api-reference/kling/photo-errors",
-              "api-reference/kling/photo-examples",
-              "api-reference/kling/o3-photo-generate",
-              "api-reference/kling/o3-photo-status",
-              "api-reference/kling/o3-photo-webhooks",
-              "api-reference/kling/o3-photo-errors",
-              "api-reference/kling/o3-photo-examples"
-            ]
+            "label": "Pricing",
+            "href": "https://runblob.io/pricing"
           },
           {
-            "group": "Kling O-Series Videos",
-            "pages": [
-              "api-reference/kling/video-generate",
-              "api-reference/kling/video-status",
-              "api-reference/kling/video-webhooks",
-              "api-reference/kling/video-errors",
-              "api-reference/kling/video-examples",
-              "api-reference/kling/o3-video-generate",
-              "api-reference/kling/o3-video-status",
-              "api-reference/kling/o3-video-webhooks",
-              "api-reference/kling/o3-video-errors",
-              "api-reference/kling/o3-video-examples"
-            ]
+            "label": "Status",
+            "href": "https://runblob.io/status"
+          }
+        ]
+      },
+      {
+        "header": "Resources",
+        "items": [
+          {
+            "label": "Quickstart",
+            "href": "/quickstart"
           },
           {
-            "group": "ChatGPT Images",
-            "pages": [
-              "api-reference/chatgpt-images/generate",
-              "api-reference/chatgpt-images/status",
-              "api-reference/chatgpt-images/webhooks",
-              "api-reference/chatgpt-images/errors",
-              "api-reference/chatgpt-images/examples"
-            ]
+            "label": "API reference",
+            "href": "/api-reference/veo3/generate"
           },
           {
-            "group": "Nano Banana",
-            "pages": [
-              "api-reference/nanobanana/generate",
-              "api-reference/nanobanana/status",
-              "api-reference/nanobanana/webhooks",
-              "api-reference/nanobanana/errors",
-              "api-reference/nanobanana/examples"
-            ]
+            "label": "OpenAPI spec",
+            "href": "/api-reference/openapi.json"
+          }
+        ]
+      },
+      {
+        "header": "Community",
+        "items": [
+          {
+            "label": "Telegram channel",
+            "href": "https://t.me/runblob"
+          },
+          {
+            "label": "Support",
+            "href": "https://t.me/runblobsupport"
           }
         ]
       }

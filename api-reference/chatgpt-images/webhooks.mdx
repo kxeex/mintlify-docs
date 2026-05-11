@@ -1,18 +1,20 @@
 ---
-title: "ChatGPT Image 1.5 webhook notifications"
+title: "ChatGPT Image 2 webhooks | Runblob API"
 sidebarTitle: "Webhooks"
-description: "Receive instant POST notifications when ChatGPT Image 1.5 tasks complete or fail. Includes payload structure, retry policy, and implementation examples."
+description: "Receive instant HTTPS callbacks when ChatGPT Image 2 jobs complete, fail, or timeout. Skip polling, verify signatures, and automate image pipelines."
 ---
 
-Webhooks let you receive instant notifications when your image generation tasks complete, fail, or time out. Instead of polling the [status endpoint](/api-reference/chatgpt-images/status) repeatedly, your server receives a POST request the moment a task finishes. This is the recommended approach for production integrations.
+<Info>
+  Webhooks provide instant notifications when your image generation tasks complete, fail, or timeout. No more polling!
+</Info>
 
-## Setup guide
+## Setup Guide
 
 <Steps>
-  <Step title="Create a webhook endpoint">
-    Set up an HTTPS endpoint on your server that accepts POST requests and returns a `200` status code quickly.
+  <Step title="Create Webhook Endpoint">
+    Set up an HTTPS endpoint that can receive POST requests.
 
-    ```python Flask example
+    ```python theme={null}
     from flask import Flask, request, jsonify
 
     app = Flask(__name__)
@@ -20,196 +22,207 @@ Webhooks let you receive instant notifications when your image generation tasks 
     @app.route('/webhook/chatgpt-images', methods=['POST'])
     def handle_webhook():
         data = request.json
-
+        
         if data['status'] == 'completed':
             print(f"Image ready: {data['result_image_url']}")
         else:
             print(f"Generation failed: {data.get('message')}")
-
+            
         return jsonify({'status': 'received'}), 200
     ```
   </Step>
 
-  <Step title="Add the webhook URL to your request">
-    Include your endpoint URL as `callback_url` when creating a generation task.
+  <Step title="Add Webhook URL">
+    Include your webhook URL when creating a generation task.
 
-    ```bash cURL
-    curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate \
-      -H "Authorization: Bearer YOUR_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "prompt": "A beautiful landscape",
-        "callback_url": "https://your-app.com/webhook/chatgpt-images"
-      }'
+    ```bash theme={null}
+    curl -X POST https://platform.runblob.io/v1/chatgpt-images/generate -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{
+      "prompt": "A beautiful landscape",
+      "callback_url": "https://your-app.com/webhook/chatgpt-images"
+    }'
     ```
   </Step>
 
-  <Step title="Handle incoming notifications">
-    Your endpoint receives a POST request with a JSON payload as soon as the task completes or fails.
+  <Step title="Handle Notifications">
+    Your endpoint will receive instant notifications when tasks complete.
   </Step>
 </Steps>
 
-## Payload structure
+## Payload Structure
 
-### Completed
+<Tabs>
+  <Tab title="Completed">
+    Sent when image generation completes successfully.
 
-Sent when image generation completes successfully.
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "completed",
+      "prompt": "cat and dog",
+      "result_image_url": "https://cdn.example.com/images/dc62d83d.png",
+      "message": null
+    }
+    ```
 
-```json
-{
-  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
-  "status": "completed",
-  "prompt": "cat and dog",
-  "result_image_url": "https://cdn.example.com/images/dc62d83d.png",
-  "message": null
-}
-```
+    <ResponseField name="status" type="string">
+      Always `"completed"` for successful generations
+    </ResponseField>
 
-<ResponseField name="task_uuid" type="string">
-  UUID of the completed task.
-</ResponseField>
+    <ResponseField name="task_uuid" type="string">
+      UUID of the completed task
+    </ResponseField>
 
-<ResponseField name="status" type="string">
-  Always `"completed"` for successful generations.
-</ResponseField>
+    <ResponseField name="result_image_url" type="string">
+      Direct download URL for the generated image
+    </ResponseField>
 
-<ResponseField name="prompt" type="string">
-  The original prompt used for generation.
-</ResponseField>
+    <ResponseField name="prompt" type="string">
+      Original prompt used for generation
+    </ResponseField>
 
-<ResponseField name="result_image_url" type="string">
-  Direct download URL for the generated image.
-</ResponseField>
+    <ResponseField name="message" type="null">
+      Always `null` for successful generations
+    </ResponseField>
+  </Tab>
 
-<ResponseField name="message" type="null">
-  Always `null` for successful generations.
-</ResponseField>
+  <Tab title="Failed">
+    Sent when image generation fails with specific error codes.
 
-### Failed
+    ```json theme={null}
+    {
+      "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
+      "status": "failed",
+      "prompt": "cat and dog",
+      "result_image_url": null,
+      "message": "OPENAI_DECLINED"
+    }
+    ```
 
-Sent when image generation fails with a specific error code.
+    <ResponseField name="status" type="string">
+      Always `"failed"` for failed generations
+    </ResponseField>
 
-```json
-{
-  "task_uuid": "dc62d83d-1953-4bca-8554-222679a7a4a9",
-  "status": "failed",
-  "prompt": "cat and dog",
-  "result_image_url": null,
-  "message": "OPENAI_DECLINED"
-}
-```
+    <ResponseField name="message" type="string">
+      Machine-readable error code (see [Error Codes](/api-reference/chatgpt-images/errors))
+    </ResponseField>
 
-<ResponseField name="status" type="string">
-  Always `"failed"` for failed generations.
-</ResponseField>
+    <ResponseField name="result_image_url" type="null">
+      Always `null` for failed tasks
+    </ResponseField>
+  </Tab>
+</Tabs>
 
-<ResponseField name="message" type="string">
-  Machine-readable error code. See [error codes](/api-reference/chatgpt-images/errors) for possible values and solutions.
-</ResponseField>
-
-<ResponseField name="result_image_url" type="null">
-  Always `null` for failed tasks.
-</ResponseField>
-
-## Reliability features
+## Reliability Features
 
 <AccordionGroup>
-  <Accordion title="Automatic retries">
-    - **Retry policy:** Up to 5 attempts with 30-second intervals.
-    - **Backoff strategy:** Linear backoff between retries.
-    - **Failure handling:** After 5 failed attempts, the webhook is marked as failed.
+  <Accordion icon="repeat" title="Automatic Retries">
+    **Retry Policy:** Up to 5 attempts with 30-second intervals
+
+    **Backoff Strategy:** Linear backoff between retries
+
+    **Failure Handling:** After 5 failed attempts, the webhook is marked as failed
   </Accordion>
 
-  <Accordion title="Timeout handling">
-    - **Request timeout:** 30 seconds per webhook request.
-    - **Connection timeout:** 10 seconds to establish connection.
-    - **Best practice:** Respond quickly with a `200` status code. Perform heavy processing asynchronously.
+  <Accordion icon="clock" title="Timeout Handling">
+    **Request Timeout:** 30 seconds per webhook request
+
+    **Connection Timeout:** 10 seconds to establish connection
+
+    **Best Practice:** Respond quickly with a 200 status code
   </Accordion>
 
-  <Accordion title="Security">
-    - **HTTPS required:** All webhook URLs must use HTTPS.
-    - **IP allowlist:** Consider restricting your endpoint to RunBlob's IP ranges.
-    - **Validation:** Always validate the `task_uuid` in your webhook handler before processing.
+  <Accordion icon="shield-check" title="Security">
+    **HTTPS Required:** All webhook URLs must use HTTPS
+
+    **IP Allowlist:** Consider restricting access to RunBlob's IP ranges
+
+    **Validation:** Always validate the task\_uuid in your webhook handler
   </Accordion>
 </AccordionGroup>
 
-## Example implementations
+## Example Implementations
 
 <CodeGroup>
+  ```python Flask theme={null}
+  from flask import Flask, request, jsonify
+  import logging
 
-```python Flask
-from flask import Flask, request, jsonify
-import logging
+  app = Flask(__name__)
+  logging.basicConfig(level=logging.INFO)
 
-app = Flask(__name__)
-logging.basicConfig(level=logging.INFO)
+  @app.route('/webhook/chatgpt-images', methods=['POST'])
+  def chatgpt_images_webhook():
+      try:
+          data = request.json
+          task_uuid = data.get('task_uuid')
+          status = data.get('status')
+          
+          if status == 'completed':
+              image_url = data.get('result_image_url')
+              logging.info(f"Image ready for {task_uuid}: {image_url}")
+              # Process successful generation
+              process_image(task_uuid, image_url)
+          else:
+              error_code = data.get('message')
+              logging.error(f"Generation failed for {task_uuid}: {error_code}")
+              # Handle failure
+              handle_failure(task_uuid, error_code)
+          
+          return jsonify({'status': 'received'}), 200
+      except Exception as e:
+          logging.error(f"Webhook error: {str(e)}")
+          return jsonify({'error': 'Internal error'}), 500
 
-@app.route('/webhook/chatgpt-images', methods=['POST'])
-def chatgpt_images_webhook():
-    try:
-        data = request.json
-        task_uuid = data.get('task_uuid')
-        status = data.get('status')
+  def process_image(task_uuid, image_url):
+      # Your image processing logic here
+      pass
 
-        if status == 'completed':
-            image_url = data.get('result_image_url')
-            logging.info(f"Image ready for {task_uuid}: {image_url}")
-            # Process successful generation
-            process_image(task_uuid, image_url)
-        else:
-            error_code = data.get('message')
-            logging.error(f"Generation failed for {task_uuid}: {error_code}")
-            # Handle failure
-            handle_failure(task_uuid, error_code)
+  def handle_failure(task_uuid, error_code):
+      # Your error handling logic here
+      pass
+  ```
 
-        return jsonify({'status': 'received'}), 200
-    except Exception as e:
-        logging.error(f"Webhook error: {str(e)}")
-        return jsonify({'error': 'Internal error'}), 500
+  ```javascript Express.js theme={null}
+  const express = require('express');
+  const app = express();
 
-def process_image(task_uuid, image_url):
-    # Your image processing logic here
-    pass
+  app.use(express.json());
 
-def handle_failure(task_uuid, error_code):
-    # Your error handling logic here
-    pass
-```
+  app.post('/webhook/chatgpt-images', (req, res) => {
+    try {
+      const { status, task_uuid, result_image_url, message } = req.body;
+      
+      if (status === 'completed') {
+        console.log(`Image ready for ${task_uuid}: ${result_image_url}`);
+        // Process successful generation
+        processImage(task_uuid, result_image_url);
+      } else {
+        console.error(`Generation failed for ${task_uuid}: ${message}`);
+        // Handle failure
+        handleFailure(task_uuid, message);
+      }
+      
+      res.status(200).json({ status: 'received' });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
 
-```javascript Express.js
-app.post('/webhook/chatgpt-images', async (req, res) => {
-  const { task_uuid, status, result_image_url, message } = req.body;
-
-  if (status === 'completed') {
-    // Update database
-    await db.updateGeneration(task_uuid, {
-      status: 'completed',
-      imageUrl: result_image_url
-    });
-
-    // Notify user
-    io.emit(`generation:${task_uuid}`, {
-      status: 'completed',
-      imageUrl: result_image_url
-    });
-  } else if (status === 'failed') {
-    await db.updateGeneration(task_uuid, {
-      status: 'failed',
-      error: message
-    });
-
-    io.emit(`generation:${task_uuid}`, {
-      status: 'failed',
-      error: message
-    });
+  function processImage(taskUuid, imageUrl) {
+    // Your image processing logic here
   }
 
-  res.sendStatus(200);
-});
-```
+  function handleFailure(taskUuid, errorCode) {
+    // Your error handling logic here
+  }
 
+  app.listen(3000, () => {
+    console.log('Webhook server running on port 3000');
+  });
+  ```
 </CodeGroup>
 
 <Warning>
-  Always return a `200` status code immediately to acknowledge receipt. Perform any heavy processing asynchronously to avoid request timeouts and unnecessary retries.
+  **Important:** Always return a 200 status code quickly to acknowledge receipt. Perform heavy processing asynchronously to avoid timeouts.
 </Warning>

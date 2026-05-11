@@ -1,16 +1,14 @@
 ---
-title: "Kling O1 Photo generation code examples"
-sidebarTitle: "Code Examples"
-description: "Complete cURL, Python, and JavaScript/Node.js examples for generating images, polling status, and handling results with the Kling O1 Photo API."
+title: "Kling O1 Photo code examples (curl, Node, Python) | Runblob"
+sidebarTitle: "Examples"
+description: "Copy-paste Kling O1 Photo snippets in curl, Node.js, and Python. Generate your first photorealistic AI image from a text prompt in just a few minutes."
 ---
-
-The examples below cover every major usage pattern: simple text-to-image generation, reference-image workflows (URL and base64), webhook-based completion handling, and status polling. Copy and adapt them for your language and framework.
 
 ## cURL
 
-### Simple generation
+### Simple Generation
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -21,9 +19,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   }'
 ```
 
-### With reference images (URLs)
+### With Reference Images (URLs)
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -39,9 +37,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   }'
 ```
 
-### With reference images (Base64)
+### With Reference Images (Base64)
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -56,9 +54,9 @@ curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   }'
 ```
 
-### With webhook
+### With Webhook
 
-```bash
+```bash theme={null}
 curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
@@ -70,18 +68,17 @@ curl -X POST https://platform.runblob.io/v1/kling/o1-photo/generate \
   }'
 ```
 
-### Check status
+### Check Status
 
-```bash
-curl -X GET https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9 \
-  -H "Authorization: Bearer YOUR_API_KEY"
+```bash theme={null}
+curl -X GET https://platform.runblob.io/v1/kling/o1-photo/generations/8814c065-88b5-4074-bfcc-32e2d295b2b9 -H "Authorization: Bearer YOUR_API_KEY"
 ```
 
 ## Python
 
-### Simple client
+### Simple Client
 
-```python
+```python theme={null}
 import requests
 import time
 
@@ -166,9 +163,9 @@ result = client.generate_with_references(
 image_url = client.wait_for_completion(result["generation_id"])
 ```
 
-### Advanced usage with error handling
+### Advanced Usage with Error Handling
 
-```python
+```python theme={null}
 import requests
 import time
 from typing import Optional, List
@@ -177,6 +174,10 @@ class KlingO1PhotoAPI:
     def __init__(self, api_key: str):
         self.api_key = api_key
         self.base_url = "https://platform.runblob.io/v1/kling/o1-photo"
+        self.headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
         self.headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json"
@@ -298,9 +299,9 @@ except Exception as e:
 
 ## JavaScript / Node.js
 
-### Basic client
+### Basic Client
 
-```javascript
+```javascript theme={null}
 const fetch = require('node-fetch');
 
 class KlingO1PhotoAPI {
@@ -406,9 +407,9 @@ client.generate({
   .then(imageUrl => console.log('Image ready:', imageUrl));
 ```
 
-### Async/await example
+### Async/Await Example
 
-```javascript
+```javascript theme={null}
 const generateImage = async () => {
   const response = await fetch('https://platform.runblob.io/v1/kling/o1-photo/generate', {
     method: 'POST',
