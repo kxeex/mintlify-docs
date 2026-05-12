@@ -167,8 +167,8 @@ class ChatGPTImageAPI:
         payload = {"prompt": prompt}
         
         if aspect_ratio:
-            if aspect_ratio not in ["1:1", "4:3", "3:4"]:
-                raise ValueError("aspect_ratio must be one of: 1:1, 4:3, 3:4")
+            if aspect_ratio not in ["1:1", "4:3", "3:4", "16:9", "9:16", "21:9", "4:5"]:
+                raise ValueError("aspect_ratio must be one of: 1:1, 4:3, 3:4, 16:9, 9:16, 21:9, 4:5")
             payload["aspect_ratio"] = aspect_ratio
         
         if images:
@@ -530,8 +530,8 @@ function validateRequest(data) {
   }
 
   // Check aspect ratio
-  if (data.aspect_ratio && !['1:1', '4:3', '3:4'].includes(data.aspect_ratio)) {
-    return 'aspect_ratio must be one of: 1:1, 4:3, 3:4';
+  if (data.aspect_ratio && !['1:1', '4:3', '3:4', '16:9', '9:16', '21:9', '4:5'].includes(data.aspect_ratio)) {
+    return 'aspect_ratio must be one of: 1:1, 4:3, 3:4, 16:9, 9:16, 21:9, 4:5';
   }
 
   // Check image count
